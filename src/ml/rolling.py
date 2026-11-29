@@ -20,7 +20,7 @@ def init_rolling_qlib(dates: pd.DatetimeIndex, version: str, out: Path) -> None:
     calendar_dir.mkdir(parents=True, exist_ok=True)
     text = "\n".join(dates.strftime("%Y-%m-%d")) + "\n"
     for name in ("day.txt", "day_future.txt"):
-        (calendar_dir / name).write_text(text)
+        (calendar_dir / name).write_text(text, encoding="utf-8")
     register_provider(calendar_dir.parent, version)
 
 
@@ -136,7 +136,7 @@ def fit_window(window: dict, config: dict, dates: pd.DatetimeIndex, features: Pa
                train_mse=curve.iloc[best-1].train_mse, validation_mse=curve.iloc[best-1].validation_mse,
                fit_audit=audit, test_rows=len(predictions), test_labeled_rows=int(predictions.evaluable.sum()),
                fitted_preprocessors=[])
-    (out / "training_log.json").write_text(json.dumps(log, default=str, indent=2) + "\n")
+    (out / "training_log.json").write_text(json.dumps(log, default=str, indent=2) + "\n", encoding="utf-8")
     return predictions, curve
 
 
@@ -185,7 +185,7 @@ def train_rolling(config: dict, dates: pd.DatetimeIndex, out: Path) -> pd.DataFr
     models = out / "models"
     with TemporaryDirectory(prefix="qlib-window-") as work:
         init_rolling_qlib(dates, config["qlib_version"], Path(work))
-        feature_start = pd.Timestamp(json.loads((out / "data_audit.json").read_text())["first_feature_date"])
+        feature_start = pd.Timestamp(json.loads((out / "data_audit.json").read_text(encoding="utf-8"))["first_feature_date"])
         windows, step = rolling_windows(dates, config, feature_start)
         chunks, curves = [], []
 
@@ -225,7 +225,7 @@ def train_rolling(config: dict, dates: pd.DatetimeIndex, out: Path) -> pd.DataFr
     pd.concat(curves, ignore_index=True).astype({"window": "Int64"}).to_csv(curve_path, index=False)
     specs = dict(step=step, trunc_days=config["label_end_days"] + 1, windows=windows, recorders=keys_by_record,
                  config=config)
-    (out / "windows.json").write_text(json.dumps(specs, default=str, indent=2) + "\n")
+    (out / "windows.json").write_text(json.dumps(specs, default=str, indent=2) + "\n", encoding="utf-8")
     return merged
 
 
@@ -233,7 +233,7 @@ def study_windows(config: dict, out: Path, predictions: pd.DataFrame) -> list[di
     """核对存档预测的训练设置、滚动窗口与测试期覆盖。"""
     if ROLLING_SCORE not in predictions:
         raise ValueError("实验缺少滚动模型预测，请用 run_all 完整运行")
-    specs = json.loads((out / "windows.json").read_text())
+    specs = json.loads((out / "windows.json").read_text(encoding="utf-8"))
     saved = specs["config"]
     saved.setdefault("ridge_loss", RIDGE_LOSS)
     saved["training_label"] = normalize_training_label(saved["training_label"])

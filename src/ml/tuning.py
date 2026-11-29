@@ -93,7 +93,7 @@ def select_rank_params(out, cfg, families, *, fold_features=None, extra=None):
                 key = candidate_id(params)
                 folder = out / family / key
                 folder.mkdir(parents=True, exist_ok=True)
-                (folder / "params.json").write_text(json.dumps(params, indent=2))
+                (folder / "params.json").write_text(json.dumps(params, indent=2), encoding="utf-8")
                 ids.append(key)
             table[family] = table[column].map(dict(enumerate(ids)))
         table["stage"] = stage

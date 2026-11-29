@@ -82,7 +82,7 @@ def train_fold(source: Path, cfg: dict, features: list[str], stop_year: int, nam
                               last_label_end=str(frame.label_end_date.max().date())))
         del frame, groups
     pd.concat(audit).to_csv(folder / "grade_counts.csv")
-    (folder / "periods.json").write_text(json.dumps(summaries, indent=2))
+    (folder / "periods.json").write_text(json.dumps(summaries, indent=2), encoding="utf-8")
     models = {}
     datasets = []
     for name in names:
@@ -152,7 +152,7 @@ def equal_main(argv=None):
 
 def train_equal(args):
     config = args.config or RUNS / "baselines/nav_comparison_daily/rank_config.json"
-    cfg = json.loads(config.read_text())
+    cfg = json.loads(config.read_text(encoding="utf-8"))
     if "lightgbm_four_equal" in cfg and "label_gains" not in cfg:
         cfg = load_config(config)
         cfg.update(lightgbm=dict(cfg["lightgbm_four_equal"]["params"], seed=cfg["seed"]),
@@ -164,7 +164,7 @@ def train_equal(args):
     source = args.source or cfg.get("feature_source")
     if source is None:
         archive = RUNS / "baselines/nav_comparison_daily/rank_config.json"
-        source = json.loads(archive.read_text())["feature_source"]
+        source = json.loads(archive.read_text(encoding="utf-8"))["feature_source"]
     source = Path(source).resolve()
     features = alpha158_columns(source)
     extra = None
@@ -188,7 +188,7 @@ def train_equal(args):
     out.mkdir(parents=True, exist_ok=False)
     print(out, flush=True)
     for filename in ("config.json", "best_config.json"):
-        (out / filename).write_text(json.dumps(cfg, indent=2))
+        (out / filename).write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     models = train_fold(source, cfg, features, stop, BASES, out / "final", extra)
     evaluate_equal(source, cfg, features, extra, models, out)
     (out / "completed").touch()

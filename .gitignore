@@ -20,3 +20,6 @@ tutorials/*
 tmp
 /.venv-ml/
 .env
+.ipynb_checkpoints/
+/logs/
+/docs/PROJECT_MAP.html

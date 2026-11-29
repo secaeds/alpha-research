@@ -30,7 +30,7 @@ FEATURE_NAMES = [f"F{i}" for i in range(158)]
 def write_feature_spec(out: Path) -> None:
     """为合成训练样本写入与特征列顺序一致的清单。"""
     spec = [{"name": name} for name in FEATURE_NAMES]
-    (out / "alpha158.json").write_text(json.dumps(spec))
+    (out / "alpha158.json").write_text(json.dumps(spec), encoding="utf-8")
 
 
 class TrainingTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class TrainingTests(unittest.TestCase):
         close.loc[dates[7], "a"] = np.nan
         cached = pd.DataFrame({"trade_date": dates, "ticker": "a", "label": -99.})
         bounds = [dates[0], dates[14]]
-        with TemporaryDirectory() as tmp, patch("src.ml.dataset.label_prices", return_value=close):
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp, patch("src.ml.dataset.label_prices", return_value=close):
             path = Path(tmp) / "features.parquet"
             cached.to_parquet(path)
             for days in (1, 5, 10):
@@ -105,7 +105,7 @@ class TrainingTests(unittest.TestCase):
         frame = pd.DataFrame(dict(trade_date=pd.to_datetime(["2017-01-03", "2018-12-26", "2018-12-28"]),
                                   label_end_date=pd.to_datetime(["2017-01-05", "2018-12-28", "2019-01-02"]),
                                   ticker="stock", feature=[1., 2., 3.], label=[0.1, 0.2, 0.3]))
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             frame.to_parquet(Path(tmp) / "features.parquet")
             _, labels, _ = period(Path(tmp), windows[0]["validation"], ["feature"], dict(cfg, training_label="raw"), False)
             _, stop_labels, _ = period(Path(tmp), windows[0]["early_stop"], ["feature"], dict(cfg, training_label="raw"), False)
@@ -170,7 +170,7 @@ class TrainingTests(unittest.TestCase):
 
         settings = load_config()
         rng = np.random.default_rng(158)
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             write_feature_spec(root)
             frames = []
@@ -191,7 +191,7 @@ class TrainingTests(unittest.TestCase):
                                      colsample_bytree=.5, subsample=.8, bagging_freq=1, min_data_in_leaf=84,
                                      num_threads=1, verbosity=-1, seed=158))
             config = root / "config.json"
-            config.write_text(json.dumps(cfg))
+            config.write_text(json.dumps(cfg), encoding="utf-8")
             with patch("src.scripts.train_lightgbm.evaluate_stack") as backtest, patch(
                     "src.ml.walk_forward.xgb.train", side_effect=AssertionError("unexpected XGBoost training")):
                 out = root / "fixed"
@@ -205,7 +205,7 @@ class TrainingTests(unittest.TestCase):
                         folder = root / mode
                         main(["lightgbm-equal", "--config", str(config), "--out", str(folder),
                               "--validation-mode", mode])
-                        periods = json.loads((folder / "final/periods.json").read_text())
+                        periods = json.loads((folder / "final/periods.json").read_text(encoding="utf-8"))
                         self.assertEqual(periods[0]["end"], "2020-12-31")
                         self.assertEqual(periods[1]["end"], f"{early_end}-12-31")
                         self.assertLessEqual(periods[1]["last_label_end"], periods[1]["end"])
@@ -218,7 +218,7 @@ class TrainingTests(unittest.TestCase):
         from src.config import fixed_validation
         from src.ml import tree_experiment as pair
 
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             write_feature_spec(root)
             dates = ["2019-06-01", "2019-12-31", "2020-06-01", "2020-12-31", "2021-06-01", "2021-12-31", "2022-06-01", "2022-12-31"]
@@ -255,7 +255,7 @@ class TrainingTests(unittest.TestCase):
         from src.ml.rank_validation import BASES, equal_ranks
         from src.scripts.__main__ import main
 
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             write_feature_spec(root)
             samples = pd.DataFrame(np.random.default_rng(8).normal(size=(211, 158)), columns=FEATURE_NAMES)
@@ -263,13 +263,13 @@ class TrainingTests(unittest.TestCase):
             dates = pd.to_datetime(["2020-06-01", "2021-06-01", "2022-06-01", "2023-06-01"])
             pd.concat([samples.assign(trade_date=d, label_end_date=d + pd.Timedelta(days=2))
                        for d in dates], ignore_index=True).to_parquet(root / "features.parquet", index=False)
-            settings = json.loads(CONFIG_FILE.read_text())
+            settings = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
             settings.update(num_boost_round=2, early_stopping_rounds=1)
             settings["single_xgboost"]["params"]["nthread"] = 1
             settings["lightgbm_four_equal"]["params"]["num_threads"] = 1
             settings["mlp"].update(device="cpu", cpu_threads=1, hidden_sizes=[4], updates=1, evaluate_every=1)
             config = root / "config.json"
-            config.write_text(json.dumps(settings))
+            config.write_text(json.dumps(settings), encoding="utf-8")
             for command, loss in (("xgboost", "rank:pairwise"), ("eight-rankers", None), ("mlp", "lambdarank"), ("mlp", "mse")):
                 with self.subTest(command=command, loss=loss):
                     folder = root / (command + str(loss).replace(":", "_"))
@@ -297,7 +297,7 @@ class TrainingTests(unittest.TestCase):
     def test_pair_default_uses_fixed_validation(self):
         from src.ml import tree_experiment as pair
 
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             ref = root / "daily_xgboost_tuned_20261121_172019_402981"
             ref.mkdir()
@@ -305,7 +305,7 @@ class TrainingTests(unittest.TestCase):
             cfg.update(label_gains=cfg["four_model_targets"], segments=dict(
                 train=["2014-01-02", "2020-12-31"], validation=["2022-01-01", "2022-12-31"],
                 test=["2023-01-01", "2025-12-31"]))
-            (ref / "config.json").write_text(json.dumps(cfg))
+            (ref / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
             with patch.object(pair, "RUNS", root), patch.object(pair, "new_run", return_value=root / "out"), patch.object(
                     pair, "tune", return_value={}) as tune, patch.object(pair, "evaluate"):
                 pair.main([])
@@ -349,11 +349,11 @@ class TrainingTests(unittest.TestCase):
             else:
                 periods.append(dict(period=name, start=start, end=end, stock_days=len(frame), last_label_end=end))
                 counts.append(pd.crosstab(frame.trade_date, frame.grade).assign(period=name))
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             out = Path(tmp)
             (out / "final").mkdir()
             frame.assign(split="validation", equal=1 / (frame.signal.abs() + 1)).to_parquet(out / "predictions.parquet")
-            (out / "final/periods.json").write_text(json.dumps(periods))
+            (out / "final/periods.json").write_text(json.dumps(periods), encoding="utf-8")
             pd.concat(counts).to_csv(out / "final/grade_counts.csv")
             with patch("src.ml.rank_validation.read_period", side_effect=lambda _, bounds, **kwargs: frames[bounds[0]]) as fixed_read:
                 fixed_models = train_xgboost(out, cfg, out, ["signal"], out)
@@ -511,14 +511,14 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(ranks.top50.tolist(), [.5, 1., .5, 1.])
 
     def test_experiment_sections_keep_single_and_ensemble_settings_independent(self):
-        document = json.loads(CONFIG_FILE.read_text())
+        document = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
         document["single_lightgbm"]["params"]["max_depth"] = 2
         document["lightgbm_four_equal"]["params"]["max_depth"] = 4
         document["single_xgboost"]["params"]["max_depth"] = 6
         document["lightgbm_xgboost_blend"]["xgboost_weight"] = 0.25
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             path = Path(tmp) / "config.json"
-            path.write_text(json.dumps(document))
+            path.write_text(json.dumps(document), encoding="utf-8")
             config = load_config(path)
             self.assertEqual(training_settings(config)["lightgbm_params"]["max_depth"], 2)
             self.assertEqual(config["lightgbm_four_equal"]["params"]["max_depth"], 4)
@@ -528,17 +528,17 @@ class TrainingTests(unittest.TestCase):
                 self.assertNotIn(section, config)
                 self.assertTrue(load_tuning(section, config))
             self.assertEqual(config["lightgbm_xgboost_blend"]["xgboost_weight"], 0.25)
-            path.write_text(json.dumps(config))
+            path.write_text(json.dumps(config), encoding="utf-8")
             self.assertEqual(load_config(path), config)
 
     def test_tuning_override_and_fixed_export_of_archived_grid(self):
         from src.config import write_best_config
 
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             out = Path(tmp)
             path = out / "tuning.json"
             custom_grid = {"search_space": {"min_child_weight": [75]}}
-            path.write_text(json.dumps({"xgboost_tuning": custom_grid}))
+            path.write_text(json.dumps({"xgboost_tuning": custom_grid}), encoding="utf-8")
             config = load_config()
             old_grid = {"search_space": {"min_child_weight": [250]}}
             config["xgboost_tuning"] = old_grid
@@ -564,13 +564,13 @@ class TrainingTests(unittest.TestCase):
     def test_ridge_loss_defaults_to_mse_and_rejects_other_losses(self):
         config = load_config()
         config.pop("ridge_loss")
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             path = Path(temp) / "config.json"
-            path.write_text(json.dumps(config))
+            path.write_text(json.dumps(config), encoding="utf-8")
             self.assertEqual(load_config(path)["ridge_loss"], "mse")
 
             config["ridge_loss"] = "mae"
-            path.write_text(json.dumps(config))
+            path.write_text(json.dumps(config), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "ridge_loss 必须为 mse"):
                 load_config(path)
 
@@ -589,7 +589,7 @@ class TrainingTests(unittest.TestCase):
                              label=panel.F0 * .01, label_end_date=pd.Series(days).shift(-2).repeat(10).to_numpy())
         panel.loc[panel.trade_date.ge(days[12]), "label"] = np.nan
         panel.loc[::4, "F1"] = np.nan
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             out = Path(temp)
             write_feature_spec(out)
             panel.to_parquet(out / "features.parquet", index=False)
@@ -597,7 +597,7 @@ class TrainingTests(unittest.TestCase):
                 scores = compare_ridge(config, out, out)
             trials = pd.read_csv(out / "ridge_trials.csv").set_index("alpha")
             winner = trials.validation_mse.idxmin()
-            self.assertEqual(winner, json.loads((out / "best_config.json").read_text())["ridge_alpha"])
+            self.assertEqual(winner, json.loads((out / "best_config.json").read_text(encoding="utf-8"))["ridge_alpha"])
             self.assertTrue(trials.coefficient_norm.is_monotonic_decreasing)
             valid = scores.loc[scores.split.eq("validation") & scores.evaluable]
             targets = daily_zscore(valid.label, valid.trade_date)
@@ -621,12 +621,12 @@ class TrainingTests(unittest.TestCase):
 
     def test_config_accepts_training_label_modes_and_legacy_name(self):
         config = load_config()
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             path = Path(temp) / "config.json"
             for mode, expected in (("raw", "raw"), ("zscore", "zscore"), ("daily_sample_zscore", "zscore")):
-                path.write_text(json.dumps(dict(config, training_label=mode)))
+                path.write_text(json.dumps(dict(config, training_label=mode)), encoding="utf-8")
                 self.assertEqual(load_config(path)["training_label"], expected)
-            path.write_text(json.dumps(dict(config, training_label="invalid")))
+            path.write_text(json.dumps(dict(config, training_label="invalid")), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "training_label"):
                 load_config(path)
 
@@ -657,7 +657,7 @@ class TrainingTests(unittest.TestCase):
         frame = frame.sort_values(["ticker", "trade_date"])
         original_fit = LGBModel.fit
         output = StringIO()
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             out = Path(temp)
             write_feature_spec(out)
             frame.to_parquet(out / "features.parquet", index=False)
@@ -707,13 +707,13 @@ class TrainingTests(unittest.TestCase):
     def test_sampling_grid_rejects_invalid_rates_and_disabled_bagging(self):
         from src.ml.tuning import tune_lightgbm
 
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             path = Path(tmp) / "config.json"
             for key in ("colsample_bytree", "subsample"):
                 for value in (0., 1.01, True):
                     config = load_config()
                     config["lightgbm_tuning"] = {"search_space": {key: [value]}}
-                    path.write_text(json.dumps(config))
+                    path.write_text(json.dumps(config), encoding="utf-8")
                     with self.assertRaisesRegex(ValueError, key):
                         load_config(path)
             config = load_config()
@@ -740,7 +740,7 @@ class TrainingTests(unittest.TestCase):
                       num_boost_round=8, early_stopping_rounds=3,
                       lightgbm=dict(objective="regression", metric="l2", min_data_in_leaf=2, num_threads=1,
                                     verbosity=-1, deterministic=True, force_col_wise=True))
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             root = Path(temp)
             for mode, relabel in product(("zscore", "raw"), (False, True)):
                 config["training_label"] = mode
@@ -755,7 +755,7 @@ class TrainingTests(unittest.TestCase):
                 write_feature_spec(out)
                 data.to_parquet(out / "features.parquet", index=False)
                 predictions = train_and_predict(config, out)
-                log = json.loads((out / "training_log.json").read_text())
+                log = json.loads((out / "training_log.json").read_text(encoding="utf-8"))
                 self.assertEqual(log["split_audit"]["train"]["fitted_rows"], 20)
                 self.assertEqual(log["split_audit"]["validation"]["fitted_rows"], 20 if use_raw else 15)
                 self.assertEqual(log["training_label"], mode)
@@ -853,7 +853,7 @@ class RollingWindowTests(unittest.TestCase):
             self.assertEqual(features.feature.min(), 4000)
             return pd.DataFrame({name: features.feature for name in BASES})
 
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             out = Path(tmp)
             pd.concat(frames, ignore_index=True).to_parquet(out / "features.parquet")
             cfg = dict(feature_source=tmp, lightgbm={}, xgboost={})
@@ -867,7 +867,7 @@ class RollingWindowTests(unittest.TestCase):
     def test_window_count_uses_configuration(self):
         dates, config = rolling_fixture()
         config["rolling_test_windows"] = 1
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             init_rolling_qlib(dates, "0.9.7", Path(temp))
             windows, step = rolling_windows(dates, config, dates[2])
         self.assertEqual(step, 11)
@@ -875,7 +875,7 @@ class RollingWindowTests(unittest.TestCase):
 
     def test_slide_and_truncate_on_independent_calendar(self):
         dates, config = rolling_fixture()
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             init_rolling_qlib(dates, "0.9.7", Path(temp))
             windows, step = rolling_windows(dates, config, dates[2])
         self.assertEqual(step, 4)
@@ -893,7 +893,7 @@ class RollingWindowTests(unittest.TestCase):
 
     def test_exact_calendar_end_and_unbounded_raw_last_endpoint(self):
         dates, config = rolling_fixture()
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             out = Path(temp)
             for size in (55, 56):
                 limited = dates[:size]
@@ -919,13 +919,13 @@ class RollingWindowTests(unittest.TestCase):
             label_end_date=series.shift(-6).iloc[day].to_numpy(), label=.01 * ticker,
         )
         rows["label"] = rows.label.where(rows.label_end_date.notna())
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             root = Path(temp)
             out = root / "run"
             out.mkdir()
             write_feature_spec(out)
             audit = json.dumps(dict(first_feature_date=str(dates[2].date())))
-            (out / "data_audit.json").write_text(audit)
+            (out / "data_audit.json").write_text(audit, encoding="utf-8")
             rows.to_parquet(out / "features.parquet", index=False)
             (out / "predictions.parquet").write_bytes(b"fixed predictions")
             models, chunks = [], []
@@ -947,9 +947,9 @@ class RollingWindowTests(unittest.TestCase):
             ), patch.object(MLflowRecorder, "_log_uncommitted_code", return_value=None):
                 merged = train_rolling(config, dates, out)
             self.assertEqual(len(set(map(id, models))), 3)
-            self.assertEqual((out / "data_audit.json").read_text(), audit)
+            self.assertEqual((out / "data_audit.json").read_text(encoding="utf-8"), audit)
             self.assertEqual((out / "predictions.parquet").read_bytes(), b"fixed predictions")
-            specs = json.loads((out / "windows.json").read_text())
+            specs = json.loads((out / "windows.json").read_text(encoding="utf-8"))
             windows = specs["windows"]
             expected = rows.loc[rows.trade_date.between(dates[44], dates[54])]
             check_prediction_windows(merged, windows, expected)
@@ -959,7 +959,7 @@ class RollingWindowTests(unittest.TestCase):
                 folder = out / "models" / f'window_{window["window"]:02d}'
                 self.assertFalse((folder / "predictions.parquet").exists())
                 self.assertTrue((folder / "lightgbm.txt").exists())
-                log = json.loads((folder / "training_log.json").read_text())
+                log = json.loads((folder / "training_log.json").read_text(encoding="utf-8"))
                 self.assertEqual(log["training_label"], "raw")
                 self.assertIn("train_rank_ic", log)
                 self.assertIn("validation_rank_ic", log)
@@ -1037,7 +1037,7 @@ class PredictionMetricsTests(unittest.TestCase):
         ).assign(split="test", label=labels.fillna(100.).to_numpy(), evaluable=labels.notna().to_numpy(),
                  Alpha3=alpha.to_numpy())
         config = {"segments": {"test": ["2024-01-02", "2024-01-04"]}}
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             out = Path(temp)
             daily = prediction_diagnostics(predictions, config, dates, out,
                                            strategies_by_split={"test": ("lightgbm", "Alpha3")})
@@ -1101,7 +1101,7 @@ class SharedBacktestTests(unittest.TestCase):
         scores["sparse"] = scores.model.where(scores.trade_date.eq(dates[1]) & scores.ticker.eq("C"))
         scores.loc[scores.trade_date.eq(dates[1]) & scores.ticker.eq("A"), "sparse"] = np.inf
         config = dict(load_config(), topk=2, n_drop=1, rebalance_days=2, initial_capital_cny=100_000)
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             out = Path(temp)
             pd.DataFrame({"trade_date": dates.strftime("%Y%m%d"), "close": 100.,
                           "pre_close": [98., *([100.] * 6)]}).to_csv(out / "index.csv", index=False)
@@ -1109,7 +1109,7 @@ class SharedBacktestTests(unittest.TestCase):
                           config, dates, scores, panel, out, strategies=("model", "factor", "sparse"))
             frames = [pd.read_csv(out / "portfolio_metrics.csv")]
             frames += [pd.read_parquet(out / name) for name in ("ledger.parquet", "holdings.parquet", "trades.parquet")]
-            coverage = json.loads((out / "execution_audit.json").read_text())["candidate_coverage"]
+            coverage = json.loads((out / "execution_audit.json").read_text(encoding="utf-8"))["candidate_coverage"]
         self.assertEqual(coverage["model"]["scored_stock_days"], len(scores))
         self.assertEqual(coverage["sparse"], dict(scored_stock_days=1, min_daily_candidates=0, max_daily_candidates=1))
         sparse_trades = frames[-1].query('strategy == "sparse" and deal_amount != 0')

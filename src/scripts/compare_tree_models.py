@@ -185,7 +185,7 @@ def paired_signals(scores: pd.DataFrame, k: int, left: str = "", right: str = "x
 
 def evaluate_xgboost(out: Path) -> Path:
     """在共同股票池中评价相关性、信号有效性以及加入新分数后的组合收益。"""
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     reference = Path(cfg["reference"])
     scores = pd.read_parquet(out / "predictions.parquet")
     valid = scores.loc[scores.split.eq("validation")]
@@ -224,7 +224,7 @@ def compare_target_weights(reference: Path, weights: dict) -> Path:
         raise ValueError("四项目标各需一个 0 到 1 之间的权重")
     if not np.isclose(sum(weights.values()), 1, rtol=0, atol=1e-12):
         raise ValueError("四项权重之和须为 1")
-    cfg = json.loads((reference / "config.json").read_text())
+    cfg = json.loads((reference / "config.json").read_text(encoding="utf-8"))
     scores = pd.read_parquet(reference / "predictions.parquet")
     for prefix in ("", "xgb_"):
         cols = [prefix + name for name in BASES]
@@ -244,7 +244,7 @@ def compare_target_weights(reference: Path, weights: dict) -> Path:
     out.mkdir()
     print(out, flush=True)
     cfg.update(four_model_weights=weights, prediction_source=str(reference.resolve()))
-    (out / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
+    (out / "config.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     daily.to_csv(out / "validation_loss_daily.csv", index=False)
     evaluate_stack(scores, cfg, out, methods)
     from src.report.rank_stack import write_target_weights
@@ -273,10 +273,10 @@ def xgboost_main(argv=None) -> None:
         reference = args.reference or latest_run("top50.ubj", "blend_trials.csv", "ledger.parquet", rebalance_days=1)
         print(compare_target_weights(reference, settings["four_model_weights"]))
         return
-    requested = json.loads(args.config.read_text())
-    baseline = json.loads((RUNS / "baselines/nav_comparison_daily/baseline.json").read_text())
+    requested = json.loads(args.config.read_text(encoding="utf-8"))
+    baseline = json.loads((RUNS / "baselines/nav_comparison_daily/baseline.json").read_text(encoding="utf-8"))
     reference = (args.reference or ROOT / baseline["rank_run"]).resolve()
-    cfg = json.loads((reference / "config.json").read_text())
+    cfg = json.loads((reference / "config.json").read_text(encoding="utf-8"))
     source = Path(cfg["feature_source"])
     names = alpha158_columns(source)
     set_label_days(cfg, args.label_days if args.label_days is not None else settings.get("label_days"))
@@ -308,7 +308,7 @@ def xgboost_main(argv=None) -> None:
     cfg.pop("neutral_search", None)
     out = new_run(cfg["rebalance_days"], tag="xgboost_tuned" if args.tune else "xgboost")
     out.mkdir()
-    (out / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
+    (out / "config.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     print(out, flush=True)
     models = train_xgboost(reference, cfg, source, names, out, tune=args.tune)
     if args.tune:
@@ -316,7 +316,7 @@ def xgboost_main(argv=None) -> None:
         set_label_days(selected, cfg.get("label_days"))
         fixed_validation(selected, cfg.get("validation_mode"))
         write_best_config(out, selected)
-        (out / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
+        (out / "config.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     predict_xgboost(reference, cfg, source, names, models, out)
     print(evaluate_xgboost(out), flush=True)
 
@@ -345,7 +345,7 @@ def fit_rank_blend(oof: pd.DataFrame, lower: float, upper: float) -> pd.Series:
 
 def run_blend(source: Path) -> Path:
     """复用已冻结的四列基础预测，与原等权及逻辑回归比较连续排名堆叠。"""
-    cfg = json.loads((source / "config.json").read_text())
+    cfg = json.loads((source / "config.json").read_text(encoding="utf-8"))
     oof = pd.read_parquet(source / "oof_predictions.parquet")
     valid = oof.loc[oof.evaluable]
     if (set(oof.trade_date.dt.year) != set(cfg["oof_years"]) or
@@ -363,7 +363,7 @@ def run_blend(source: Path) -> Path:
     scores["blend"] = ranks @ weights
     out = new_run(cfg["rebalance_days"], tag="rank_blend")
     out.mkdir()
-    (out / "config.json").write_text(json.dumps(cfg, indent=2))
+    (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     print(out, weights.to_dict(), flush=True)
     methods = ("equal", "logistic", "blend")
     evaluate_stack(scores, cfg, out, methods)
@@ -380,7 +380,7 @@ def run_blend(source: Path) -> Path:
 
 def run_equal_seed(reference: Path, seed: int, validation_mode=None, label_days=None) -> Path:
     """只更换基础模型种子，训练四个排名模型并与存档等权预测配对回测。"""
-    cfg = json.loads((reference / "config.json").read_text())
+    cfg = json.loads((reference / "config.json").read_text(encoding="utf-8"))
     fixed_validation(cfg, validation_mode)
     set_label_days(cfg, label_days)
     cfg["seed"] = cfg["lightgbm"]["seed"] = seed
@@ -388,7 +388,7 @@ def run_equal_seed(reference: Path, seed: int, validation_mode=None, label_days=
     out = new_run(cfg["rebalance_days"], tag=f"equal_seed_{seed}")
     out.mkdir()
     print(out, flush=True)
-    (out / "config.json").write_text(json.dumps(cfg, indent=2))
+    (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     source = Path(cfg["feature_source"])
     features = alpha158_columns(source)
     models = train_fold(source, cfg, features, cfg["final_early_stop_year"], BASES, out / "final")
@@ -434,7 +434,7 @@ def run_equal_seed(reference: Path, seed: int, validation_mode=None, label_days=
 
 def run(source: Path, historical: Path, config_path: Path = CONFIG_FILE, validation_mode=None, label_days=None) -> Path:
     """冻结样本外逻辑回归与最终基础模型，再进行统一诊断与回测。"""
-    metadata = json.loads((historical / "source.json").read_text())
+    metadata = json.loads((historical / "source.json").read_text(encoding="utf-8"))
     if Path(metadata["baseline"]).resolve() != source.resolve() or metadata["target"] != "daily_quintile_gap3_relevance":
         raise ValueError("历史对照必须来自相同特征和参数来源的五等分间距3实验")
     cfg = load_config(source / "best_config.json")
@@ -452,7 +452,7 @@ def run(source: Path, historical: Path, config_path: Path = CONFIG_FILE, validat
                stack_C=1.0, feature_source=str(source.resolve()), historical_reference=str(historical.resolve()))
     out = new_run(1, tag="rank_stack")
     out.mkdir()
-    (out / "config.json").write_text(json.dumps(cfg, indent=2))
+    (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     print(out, flush=True)
     features = alpha158_columns(source)
     threads = cfg["lightgbm"]["num_threads"]
@@ -469,7 +469,7 @@ def run(source: Path, historical: Path, config_path: Path = CONFIG_FILE, validat
     model.fit(rank_inputs(oof).loc[oof.evaluable], oof.loc[oof.evaluable, "grade"].eq(4).astype(int))
     fitted = dict(intercept=model.intercept_[0], coefficients=dict(zip(BASES, model.coef_[0])),
                   n_fit=int(oof.evaluable.sum()))
-    (out / "logistic.json").write_text(json.dumps(fitted, indent=2))
+    (out / "logistic.json").write_text(json.dumps(fitted, indent=2), encoding="utf-8")
     del oof, pieces
     models = train_fold(source, cfg, features, cfg["final_early_stop_year"], gains, out / "final")
     pieces = []

@@ -164,7 +164,7 @@ def write_report(out):
     metrics = pd.concat([pd.read_csv(out / part / "metrics.csv", dtype={"period": str})
                          for part in ("validation", "test")], ignore_index=True)
     metrics.to_csv(out / "metrics_all.csv", index=False)
-    experiment = json.loads((out / "config.json").read_text())
+    experiment = json.loads((out / "config.json").read_text(encoding="utf-8"))
     feature_set = "Alpha158 + nPLHR" if experiment.get("nplhr_archive") else "Alpha158"
     audit = ("A 测试分数与 159 列归档纯 LightGBM 四等权逐股票日核对。"
              if experiment.get("nplhr_archive") else "A 测试账本已与归档逐日对齐核验。")
@@ -227,7 +227,7 @@ def write_report(out):
                   "研究背景见 [Factor Timing](https://doi.org/10.1093/rfs/hhaa017)、"
                   "[Time Series Momentum](https://doi.org/10.1016/j.jfineco.2011.11.003) 和 "
                   "[Momentum Crashes](https://doi.org/10.1016/j.jfineco.2015.12.002)。六种融合规则及参数为本项目设定。"])
-    (out / "report.md").write_text("\n\n".join(parts)+"\n")
+    (out / "report.md").write_text("\n\n".join(parts)+"\n", encoding="utf-8")
 
 
 def main(argv=None):
@@ -238,10 +238,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     out = args.out or new_run(1,tag="regime_fusion")
     out.mkdir(parents=True,exist_ok=False)
-    cfg = json.loads((args.reference/"config.json").read_text())
+    cfg = json.loads((args.reference/"config.json").read_text(encoding="utf-8"))
     if args.nplhr_archive:
-        extended = json.loads((args.nplhr_archive.parent / "config.json").read_text())
-        winner = json.loads((args.reference / "winners.json").read_text())["lightgbm"]
+        extended = json.loads((args.nplhr_archive.parent / "config.json").read_text(encoding="utf-8"))
+        winner = json.loads((args.reference / "winners.json").read_text(encoding="utf-8"))["lightgbm"]
         assert extended["lightgbm"] == winner
         for key in ("segments","label_gains","topk","n_drop","seed","buy_price","buy_fee_bps","sell_fee_bps",
                     "min_trade_cost_cny","initial_capital_cny","feature_source","rebalance_days","trade_unit","limit_threshold"):
@@ -251,7 +251,7 @@ def main(argv=None):
         nplhr_archive=str(args.nplhr_archive.resolve()) if args.nplhr_archive else None,
         arms=dict(zip(ARMS,["Baseline","Static-Aggressive","Static-Defensive","Dynamic-MA","Dynamic-Trend",
                             "Dynamic-Breadth"])), trend_days=20, slow_ma=60, defensive_weight=.3,
-        aggressive_weight=.7, trend_share_in_F=.5),indent=2))
+        aggressive_weight=.7, trend_share_in_F=.5),indent=2), encoding="utf-8")
     calendar = load_market_calendar(CSI500_INPUTS["calendar"])
     start,end = cfg["segments"]["validation"][0],cfg["segments"]["test"][1]
     dates = calendar[max(0,calendar.searchsorted(start)-60):calendar.searchsorted(end,side="right")]

@@ -1,6 +1,7 @@
 """为 Qlib 特征和执行器准备本地量价数据源。"""
 
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
@@ -33,7 +34,7 @@ def qlib_bars(panel: ResearchPanel) -> pd.DataFrame:
 def write_provider(bars: pd.DataFrame, dates: pd.DatetimeIndex, path: Path) -> None:
     """把量价长表对齐到交易日历，并按股票和字段写出 float32 二进制文件。"""
     (path / "calendars").mkdir(parents=True, exist_ok=True)
-    (path / "calendars" / "day.txt").write_text("\n".join(dates.strftime("%Y-%m-%d")) + "\n")
+    (path / "calendars" / "day.txt").write_text("\n".join(dates.strftime("%Y-%m-%d")) + "\n", encoding="utf-8")
     fields = bars.columns.difference(["ticker", "trade_date"], sort=False)
     for ticker, group in bars.groupby("ticker", sort=False):
         stock_dir = path / "features" / ticker.lower()
@@ -50,6 +51,8 @@ def register_provider(path: Path, version: str, *, workers: int = 1) -> None:
     """注册本地 Qlib 数据源，共供特征计算和回测使用。"""
     import qlib
 
+    # mlflow 3.x 默认拒绝文件后端，项目沿用实验目录下的 mlruns。
+    os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
     if qlib.__version__ != version:
         raise RuntimeError(f"Expected Qlib {version}, found {qlib.__version__}")
     qlib.init(provider_uri=str(path), region="cn", expression_cache=None, dataset_cache=None, kernels=workers,

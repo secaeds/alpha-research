@@ -95,7 +95,7 @@ def build_features(panel: ResearchPanel, members: pd.DataFrame, config: dict, ou
             write_parquet_batches(mad_feature_batches(raw_path, names), path)
     else:
         write_parquet_batches(labeled_batches(), path)
-    (out / "alpha158.json").write_text(json.dumps(spec, indent=2) + "\n")
+    (out / "alpha158.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
     audit = {
         "alpha158_processing": "mad" if use_mad else "raw",
         "members": len(members), "observed_panel_rows": len(bars), "feature_rows": len(keys),
@@ -108,12 +108,12 @@ def build_features(panel: ResearchPanel, members: pd.DataFrame, config: dict, ou
         "usable_labels_by_split": {name: int(mask.sum()) for name, mask in segment_masks(keys, config["segments"]).items()},
     }
     audit.update(input_audit or {})
-    (out / "data_audit.json").write_text(json.dumps(audit, indent=2) + "\n")
+    (out / "data_audit.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
 
 
 def alpha158_columns(out: Path) -> list[str]:
     """读取当前实验的 Alpha158 列顺序。"""
-    names = [entry["name"] for entry in json.loads((out / "alpha158.json").read_text())]
+    names = [entry["name"] for entry in json.loads((out / "alpha158.json").read_text(encoding="utf-8"))]
     if len(names) != 158 or len(set(names)) != 158:
         raise ValueError("Expected 158 unique Alpha158 columns")
     return names
@@ -224,10 +224,10 @@ def prepare_neutral_features(config: dict, raw_dir: Path, neutral_dir: Path) -> 
             stop = start + 40_000
             yield frame.iloc[start:stop].loc[keep[start:stop]]
 
-    audit = json.loads((raw_dir / "data_audit.json").read_text())
+    audit = json.loads((raw_dir / "data_audit.json").read_text(encoding="utf-8"))
     audit.update(alpha158_processing="neutral", retained_stock_days=int(keep.sum()),
                  first_feature_date=str(raw.loc[keep, "trade_date"].min().date()))
-    (neutral_dir / "data_audit.json").write_text(json.dumps(audit, indent=2) + "\n")
+    (neutral_dir / "data_audit.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
     raw[names] = outputs
     write_parquet_batches(batches(raw), neutral_dir / "features.parquet")
     (neutral_dir / "alpha158.json").write_bytes((raw_dir / "alpha158.json").read_bytes())

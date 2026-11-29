@@ -44,7 +44,7 @@
   "mlp": {
     "input_scaling": "none",
     "regression_output": "zscore",
-    "device": "cuda",
+    "device": "cpu",
     "hidden_sizes": [316, 158, 79],
     "dropout": 0.5,
     "learning_rate": 0.001,
@@ -127,7 +127,7 @@
     "start_date": "20130901",
     "end_date": "20251231",
     "market_end_date": "20251231",
-    "request_interval": 0.4
+    "request_interval": 1.6
   },
   "ridge_solver": "cholesky",
   "feature_batch_size": 64

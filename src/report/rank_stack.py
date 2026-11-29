@@ -13,8 +13,8 @@ from src.report.research import markdown_table, save_report
 
 def write_report(out: Path) -> Path:
     """从同一次实验的预测诊断、持仓和组合账本生成研究报告。"""
-    cfg = json.loads((out / "config.json").read_text())
-    logistic = json.loads((out / "logistic.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
+    logistic = json.loads((out / "logistic.json").read_text(encoding="utf-8"))
     report = ROOT / "docs/results/lightgbm_rank_stack_daily.md"
     links = os.path.relpath(out, report.parent)
     names = dict(top50="A 选前50", top100="B 选前100", avoid50="C 避后50", avoid100="D 避后100",
@@ -105,7 +105,7 @@ def write_report(out: Path) -> Path:
 
 def write_blend_report(out: Path) -> Path:
     """比较连续排名、固定等权和原逻辑回归的名单及真实组合。"""
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     model = cfg["rank_blend"]
     report = ROOT / "docs/results/rank_blend_daily.md"
     links = os.path.relpath(out, report.parent)
@@ -165,9 +165,9 @@ def write_blend_report(out: Path) -> Path:
 
 def write_seed_report(out: Path) -> Path:
     """从等权回测、逐日名单和训练记录汇总一次配对种子实验。"""
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     ref = Path(cfg["equal_reference"])
-    old_seed = json.loads((ref / "config.json").read_text())["seed"]
+    old_seed = json.loads((ref / "config.json").read_text(encoding="utf-8"))["seed"]
     seed = cfg["seed"]
     report = ROOT / "docs/results" / f"rank_equal_seed_{old_seed}_{seed}_daily.md"
     links = os.path.relpath(out, report.parent)
@@ -249,7 +249,7 @@ def blend_loss_table(out: Path, cfg: dict, keys: list[str]) -> str:
 def write_xgboost_report(out: Path, summary: pd.DataFrame, reference: Path) -> Path:
     """将验证期与测试期的同组相关、前 50 重合和收益写入同一份报告。"""
     names = dict(top50="A 选前50", top100="B 选前100", avoid50="C 避后50", avoid100="D 避后100")
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     weight = cfg.get("lightgbm_xgboost_blend", {}).get("xgboost_weight", 0.5)
     blend = "两类模型各占 50%" if weight == 0.5 else f"LightGBM {(1-weight)*100:g}% + XGBoost {weight*100:g}%"
     ensembles = dict(equal="LightGBM 四组等权", xgb_equal="XGBoost 四组等权", blend_equal=blend)
@@ -375,7 +375,7 @@ Rank IC 使用有真实远期收益的股票。四组等权先将每个模型的
 
 def update_comparison_section(report: Path, title: str, section: str) -> Path:
     """替换综合报告中同名章节，并按正文顺序更新表号。"""
-    body = report.read_text() if report.is_file() else "# 中证500日频排序模型比较\n"
+    body = report.read_text(encoding="utf-8") if report.is_file() else "# 中证500日频排序模型比较\n"
     if title in body:
         before, remainder = body.split(title, 1)
         _, sep, after = remainder.partition("\n## ")
@@ -389,7 +389,7 @@ def write_target_weights(out: Path) -> Path:
     """汇总前 50 名与实持股票的尾部占比，并回放核对等权组的历史收益。"""
     from src.report.charts import plot_rank_feature_paths
 
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     cfg_weights = cfg["four_model_weights"]
     weights = "/".join(f"{cfg_weights[k]:.0%}" for k in ("top50", "top100", "avoid50", "avoid100"))
     methods = {"equal": "LightGBM 等权", "weighted": "LightGBM 调权",
@@ -453,9 +453,9 @@ def write_pair_tuning(out: Path) -> Path:
     """将双模型分阶段调参的验证损失与冻结后的回测写入综合报告。"""
     from src.report.charts import plot_rank_feature_paths
 
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     ref = Path(cfg["pair_reference"])
-    best = json.loads((out / "winners.json").read_text())
+    best = json.loads((out / "winners.json").read_text(encoding="utf-8"))
     stages = pd.read_csv(out / "stages.csv")
     params = {"depth": ("深度", "max_depth", "max_depth"), "leaves": ("叶子数上限", "num_leaves", "max_leaves"),
               "min_child": ("叶节点约束", "min_data_in_leaf", "min_child_weight"), "l1": ("L1", "lambda_l1", "reg_alpha"),
@@ -467,7 +467,7 @@ def write_pair_tuning(out: Path) -> Path:
         values = []
         for f, key in (("lightgbm", lk), ("xgboost", xk)):
             source = out / f / stage[f] / "params.json"
-            p = json.loads(source.read_text()) if source.exists() else cfg[f]
+            p = json.loads(source.read_text(encoding="utf-8")) if source.exists() else cfg[f]
             values.append(f"{p[key]:g}" if key in p else "0（仅受深度限制）")
         rows.append([label, *values, stage.pairs, f"{stage.before:.6f}", f"{stage.loss:.6f}"])
     stage_table = markdown_table(["阶段", "LightGBM 优胜值", "XGBoost 优胜值", "组合数",
@@ -550,7 +550,7 @@ def write_expanding_pair(out: Path) -> Path:
     """比较年度滚动训练与冻结基线的连续扣费账本、年度收益及选股结果。"""
     from src.report.charts import plot_rank_feature_paths
 
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     method = cfg["rolling_scheme"].removesuffix("_annual")
     sliding = method == "sliding"
     window = "滑动窗口" if sliding else "扩展窗口"

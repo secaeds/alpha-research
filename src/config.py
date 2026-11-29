@@ -15,7 +15,7 @@ def walk_forward_policy(settings: dict) -> dict:
     """新选参任务采用研究配置的窗口，支持从旧的固定训练归档开始。"""
     policy = settings.get("walk_forward")
     if policy is None:
-        policy = json.loads(CONFIG_FILE.read_text())["walk_forward"]
+        policy = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))["walk_forward"]
     if "early_stop_years" not in policy:
         # 旧配置把早停和选参合称验证期。显式拆开两个年份。
         policy = dict(policy, early_stop_years=1, validation_years=max(1, policy["validation_years"] - 1))

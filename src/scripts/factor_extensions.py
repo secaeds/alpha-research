@@ -176,7 +176,7 @@ def report(out):
     (out/"report.md").write_text("# Alpha158 单列增量实验\n\n2014–2020 年拟合，按配置区间早停，沿用 2022 年确定的参数。"
         "固定八排序器按逐日排名百分位等权，2023–2025 年历史成分，复权收盘交易，Top50 每日计划替换 5 只，买 5 bp、卖 15 bp。"
         "新增列单独按当日模型样本做 5 MAD 截尾，缺失保留。费用后日收益减价格指数日收益按 Qlib sum 模式计算，年化基数 238。\n\n"
-        +finding+"\n\n表 1　回测绩效\n\n"+table+"\n\n表 2　逐年新增列覆盖率（有效值数 / 原 Alpha158 股票日数）\n\n"+cov_table+"\n\n"+note)
+        +finding+"\n\n表 1　回测绩效\n\n"+table+"\n\n表 2　逐年新增列覆盖率（有效值数 / 原 Alpha158 股票日数）\n\n"+cov_table+"\n\n"+note, encoding="utf-8")
 
 
 
@@ -251,14 +251,14 @@ def main():
         parser.error("可选因子 " + ", ".join(FACTORS))
     out = args.out or new_run(1,tag="alpha159")
     out.mkdir(parents=True,exist_ok=True)
-    cfg = json.loads((BASE/"config.json").read_text())
+    cfg = json.loads((BASE/"config.json").read_text(encoding="utf-8"))
     fixed_validation(cfg, args.validation_mode)
-    winners = json.loads((BASE/"winners.json").read_text())
+    winners = json.loads((BASE/"winners.json").read_text(encoding="utf-8"))
     config_path = out / "config.json"
     frozen = {**cfg, **winners}
-    if config_path.exists() and json.loads(config_path.read_text()) != frozen:
+    if config_path.exists() and json.loads(config_path.read_text(encoding="utf-8")) != frozen:
         raise ValueError("当前参数与该结果目录的存档不同，请使用新的输出目录")
-    config_path.write_text(json.dumps(frozen, indent=2))
+    config_path.write_text(json.dumps(frozen, indent=2), encoding="utf-8")
     dates = load_market_calendar(INPUTS["calendar"])
     for name in args.factors:
         if not (out/name/"ledger.parquet").exists():

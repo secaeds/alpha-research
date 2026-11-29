@@ -112,7 +112,7 @@ def run(source: Path, previous: Path | None = None, *, target: str | None = None
     for mode in expected:
         if parent is None:
             raise ValueError(f"缺少 {mode} 对照实验")
-        meta = json.loads((parent / "source.json").read_text())
+        meta = json.loads((parent / "source.json").read_text(encoding="utf-8"))
         if Path(meta["baseline"]).resolve() != source.resolve() or meta["target"] != f"daily_{mode}_relevance":
             raise ValueError(f"对照实验必须是同一基线的 {mode} 模型")
         controls["lambdarank" if mode == "topk" else mode] = parent
@@ -136,11 +136,11 @@ def run(source: Path, previous: Path | None = None, *, target: str | None = None
         if not cfg.get("validation_mode"):
             cfg["walk_forward"] = load_config()["walk_forward"]
         compare_gains(source, out, cfg, names, params, candidates)
-        (out / "gain_candidates.json").write_text(json.dumps(candidates, indent=2) + "\n")
-    (out / "config.json").write_text(json.dumps(dict(cfg, lightgbm=params), indent=2) + "\n")
+        (out / "gain_candidates.json").write_text(json.dumps(candidates, indent=2) + "\n", encoding="utf-8")
+    (out / "config.json").write_text(json.dumps(dict(cfg, lightgbm=params), indent=2) + "\n", encoding="utf-8")
     (out / "source.json").write_text(json.dumps(dict(baseline=str(source.resolve()), target=f"daily_{target}_relevance",
                                                      previous=str(previous.resolve()) if previous else None,
-                                                     cutoff=k), indent=2) + "\n")
+                                                     cutoff=k), indent=2) + "\n", encoding="utf-8")
     print(f"实验目录 {out}", flush=True)
 
     def read(split):
@@ -187,7 +187,7 @@ def run(source: Path, previous: Path | None = None, *, target: str | None = None
     daily = ranking_diagnostics(scores, k, tuple(models))
     daily.to_csv(out / "topk_daily.csv", index=False)
     scored = scores.loc[scores.split.ne("train")]
-    baseline_tag = json.loads((source / "baseline_check.json").read_text())["best_validation_trial"]
+    baseline_tag = json.loads((source / "baseline_check.json").read_text(encoding="utf-8"))["best_validation_trial"]
     keys = ["split", "trade_date", "ticker"]
     archived = pd.read_parquet(source / "predictions.parquet", columns=keys + [baseline_tag]).set_index(keys)
     replay = scored.set_index(keys)["mse"].sort_index()

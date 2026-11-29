@@ -49,7 +49,7 @@ def candidates_from_grid(params, space):
 def archive_periods(reference, segments):
     """核验训练、早停、验证和测试的日期边界，返回归档的逐日标签分布。"""
     archive = reference / "final"
-    periods = json.loads((archive / "periods.json").read_text())
+    periods = json.loads((archive / "periods.json").read_text(encoding="utf-8"))
     start, end = segments["validation"]
     if ([p["period"] for p in periods] != ["train", "early_stop"]
             or not periods[0]["end"] < periods[1]["start"] <= periods[1]["end"] < start <= end < segments["test"][0]):

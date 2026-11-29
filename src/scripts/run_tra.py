@@ -123,7 +123,7 @@ def frozen_validation(reference, cfg):
     if missing.any():
         rows = frame.loc[missing]
         matrix = rows[alpha158_columns(source)]
-        winners = json.loads((reference / "winners.json").read_text())
+        winners = json.loads((reference / "winners.json").read_text(encoding="utf-8"))
         for family, column in (("lightgbm", "equal"), ("xgboost", "xgb_equal")):
             params = winners[family]
             folder = reference / family / candidate_id(params) / BASES[0]
@@ -193,7 +193,7 @@ def main(argv=None):
     label_argument(parser)
     validation_argument(parser)
     args = parser.parse_args(argv)
-    tree_config = json.loads((args.reference / "config.json").read_text())
+    tree_config = json.loads((args.reference / "config.json").read_text(encoding="utf-8"))
     cfg = dict(tree_config, segments=tree_config["segments"].copy())
     set_label_days(cfg, args.label_days)
     horizon = cfg["label_end_days"]
@@ -211,7 +211,7 @@ def main(argv=None):
                     router=ROUTER, training=TRAINING, sequence=LENGTH, horizon=horizon, batch_size=BATCH,
                     features=spec, scaler_fit=SPLITS["train"], checkpoint_metric="早停期每日路由 RankIC",
                     memory=f"按个股在 T+{horizon} 收盘时更新专家预测误差")
-    (out / "config.json").write_text(json.dumps(manifest, indent=2))
+    (out / "config.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(f"TRA experiment: {out}", flush=True)
     prepare_history(cfg, calendar, out)
     fit = load_panel(out, calendar, early_bounds[1], horizon=horizon)
@@ -224,7 +224,7 @@ def main(argv=None):
         s = fit.samples.iloc[seg.rows]
         audit[name] = dict(rows=len(s), sessions=len(seg.daily), first_signal=str(s.trade_date.min().date()),
                            last_signal=str(s.trade_date.max().date()), last_label_end=str(s.label_end_date.max().date()))
-    (out / "fit_audit.json").write_text(json.dumps(audit, indent=2))
+    (out / "fit_audit.json").write_text(json.dumps(audit, indent=2), encoding="utf-8")
     model = CausalTRA()
 
     # 这里开始模型训练，train训练，early早停

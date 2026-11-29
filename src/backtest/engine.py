@@ -93,7 +93,7 @@ def run_backtests(
             calendar = calendar.insert(0, dates[0] - pd.Timedelta(days=1))
         if calendar[-1] == dates[-1]:
             calendar = calendar.append(pd.DatetimeIndex([dates[-1] + pd.Timedelta(days=1)]))
-        (provider / "calendars/day_future.txt").write_text("\n".join(calendar.strftime("%Y-%m-%d")) + "\n")
+        (provider / "calendars/day_future.txt").write_text("\n".join(calendar.strftime("%Y-%m-%d")) + "\n", encoding="utf-8")
         register_provider(provider, config["qlib_version"])
         exchange = get_exchange(
             freq="day", start_time=dates[0], end_time=dates[-1], codes=tickers.tolist(),
@@ -158,7 +158,7 @@ def run_backtests(
         "max_daily_candidates": int(common_counts.max()), "candidate_coverage": candidate_coverage,
         "buy_price": buy_field, "limit_threshold": threshold,
         "min_trade_cost_cny": min_cost, "trade_unit": trade_unit, "benchmark_uses_pre_close": True,
-    }, indent=2) + "\n")
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def evaluate_signals(scores: pd.DataFrame, config: dict, out: Path, methods: tuple[str, ...],

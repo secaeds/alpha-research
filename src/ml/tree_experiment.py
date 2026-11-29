@@ -1,6 +1,5 @@
 """用验证期最终等权排名，逐步调优 LightGBM 和 XGBoost 的树参数。"""
 import argparse
-import fcntl
 import json
 from itertools import product
 from pathlib import Path
@@ -10,6 +9,19 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import xgboost as xgb
+
+try:
+    import fcntl
+except ImportError:  # Windows 没有 fcntl，同一实验目录的并发保护跳过。
+    fcntl = None
+
+
+def lock_run(path: Path):
+    """独占运行锁；缺少 fcntl 的平台直接返回文件句柄。"""
+    handle = path.open("a")
+    if fcntl is not None:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return handle
 
 from src.backtest.engine import evaluate_signals, run_backtests
 from src.data.research_panel import CSI500_INPUTS, load_market_calendar, prepare_test_panel
@@ -62,7 +74,7 @@ def train_candidate(out, family, params, cfg, blocks, xmat, valid_x=None, *, tar
     """同一树参数训练 A–D 四个目标；完整写出一个目标后即可断点接续。"""
     directory = out / family / candidate_id(params)
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / "params.json").write_text(json.dumps(params, indent=2))
+    (directory / "params.json").write_text(json.dumps(params, indent=2), encoding="utf-8")
     matrices = []
     if family == "lightgbm":
         for x, y, groups in blocks:
@@ -125,7 +137,7 @@ def tune_walk_forward(out, cfg, *, blocks=None, fold_features=None, extra=None):
             matrices = quantile_matrices(blocks, candidate) if family == "xgboost" else []
             train_candidate(out, family, candidate, cfg, blocks, matrices)
     temp = out / "winners.tmp"
-    temp.write_text(json.dumps(best, indent=2))
+    temp.write_text(json.dumps(best, indent=2), encoding="utf-8")
     temp.replace(out / "winners.json")
     return best
 
@@ -286,7 +298,7 @@ def tune_tpe(out, cfg):
     (out / "validation_loss_daily.csv").write_bytes((out / f"trial_{winner.number}_daily.csv").read_bytes())
     best = winner.user_attrs["configurations"]
     tmp = out / "winners.tmp"
-    tmp.write_text(json.dumps(best, indent=2))
+    tmp.write_text(json.dumps(best, indent=2), encoding="utf-8")
     tmp.replace(out / "winners.json")
     return best
 
@@ -370,7 +382,7 @@ def search_pair(out, cfg, valid_x, keys, cache, blocks):
     daily = validation_loss(keys, sum(cache[candidate_id(best[f])] for f in FAMILIES)/2, gains, cfg["topk"])
     daily.to_csv(out / "validation_loss_daily.csv", index=False)
     tmp = out / "winners.tmp"
-    tmp.write_text(json.dumps(best, indent=2))
+    tmp.write_text(json.dumps(best, indent=2), encoding="utf-8")
     tmp.replace(out / "winners.json")
     return best
 
@@ -378,7 +390,7 @@ def search_pair(out, cfg, valid_x, keys, cache, blocks):
 def evaluate(out, cfg, best):
     """冻结参数后读取测试期，仅回测最终组合及其对照。"""
     source = Path(cfg["feature_source"])
-    template = json.loads((out / "config_template.json").read_text())
+    template = json.loads((out / "config_template.json").read_text(encoding="utf-8"))
     for family, section in (("lightgbm", "lightgbm_four_equal"), ("xgboost", "single_xgboost")):
         if family not in best:
             continue
@@ -391,7 +403,7 @@ def evaluate(out, cfg, best):
     for family in best:
         all_params = {candidate_id(cfg[family]): cfg[family]}
         for path in (out / family).glob("*/params.json"):
-            all_params[path.parent.name] = json.loads(path.read_text())
+            all_params[path.parent.name] = json.loads(path.read_text(encoding="utf-8"))
         for key, p in all_params.items():
             parameter_rows.append(dict(family=family, candidate=key, selected=p == best[family], **p))
     pd.DataFrame(parameter_rows).to_csv(out / "candidate_parameters.csv", index=False)
@@ -512,7 +524,7 @@ def rolling_pair_main(argv=None):
     args = parser.parse_args(argv)
     if args.resume:
         out = args.resume.resolve()
-        cfg = json.loads((out / "config.json").read_text())
+        cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
         if args.label_days is not None:
             parser.error("续跑沿用原实验标签")
         reference = Path(cfg["fixed_pair_reference"])
@@ -521,15 +533,15 @@ def rolling_pair_main(argv=None):
     else:
         reference = (args.reference or latest_run("winners.json", "candidate_parameters.csv",
                      "ledger.parquet", "predictions.parquet", rebalance_days=1, winner_families=FAMILIES)).resolve()
-        cfg = json.loads((reference / "config.json").read_text())
+        cfg = json.loads((reference / "config.json").read_text(encoding="utf-8"))
         set_label_days(cfg, args.label_days)
-        cfg.update(json.loads((reference / "winners.json").read_text()), fixed_pair_reference=str(reference),
+        cfg.update(json.loads((reference / "winners.json").read_text(encoding="utf-8")), fixed_pair_reference=str(reference),
                    rolling_scheme=(args.window or "expanding") + "_annual", early_stop_years=1)
         if cfg["lightgbm_xgboost_blend"]["xgboost_weight"] != 0.5:
             raise ValueError("本实验要求两类模型各占一半")
         out = new_run(cfg["rebalance_days"], tag=(args.window or "expanding") + "_pair")
         out.mkdir()
-        (out / "config.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
+        (out / "config.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     print(out, flush=True)
     names = alpha158_columns(Path(cfg["feature_source"]))
     method = cfg["rolling_scheme"].removesuffix("_annual")
@@ -606,16 +618,16 @@ def main(argv=None):
         if args.validation_mode or args.label_days is not None:
             parser.error("续跑使用归档验证模式")
         out = args.resume.resolve()
-        cfg = json.loads((out / "config.json").read_text())
+        cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
         if args.loss and args.loss != cfg["rank_pair_tuning"].get("selection_loss", "lambdarank"):
             parser.error("--loss 与接续实验的选参目标不一致")
     else:
         ref = args.reference or RUNS / "daily_xgboost_tuned_20261121_172019_402981"
         if args.tpe and args.reference is None:
             ref = RUNS / "daily_pair_tuning_20261122_100328_550844"
-        cfg = json.loads((ref / "config.json").read_text())
+        cfg = json.loads((ref / "config.json").read_text(encoding="utf-8"))
         cfg.pop("rank_pair_tpe", None)
-        settings = json.loads(args.config.read_text())
+        settings = json.loads(args.config.read_text(encoding="utf-8"))
         cfg.update(rank_pair_tuning=load_tuning("rank_pair_tuning", settings, None if args.tpe else args.tuning_config),
                    pair_reference=str(ref.resolve()))
         if args.loss:
@@ -630,7 +642,7 @@ def main(argv=None):
         policy = walk_forward_policy(settings)
         if args.tpe:
             if (ref / "winners.json").exists():
-                cfg.update(json.loads((ref / "winners.json").read_text()))
+                cfg.update(json.loads((ref / "winners.json").read_text(encoding="utf-8")))
             params = cfg["lightgbm"]
             for alias, canonical in (("colsample_bytree", "feature_fraction"), ("subsample", "bagging_fraction")):
                 if alias in params:
@@ -650,12 +662,11 @@ def main(argv=None):
         check_config(cfg)
         out = new_run(cfg["rebalance_days"], tag="pair_tpe" if args.tpe else "pair_tuning")
         out.mkdir()
-        (out / "config.json").write_text(json.dumps(cfg, indent=2))
-        (out / "config_template.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2))
+        (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        (out / "config_template.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
     print(out, flush=True)
-    with (out / ".run.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        best = json.loads((out / "winners.json").read_text()) if (out / "winners.json").is_file() else tune(out, cfg)
+    with lock_run(out / ".run.lock"):
+        best = json.loads((out / "winners.json").read_text(encoding="utf-8")) if (out / "winners.json").is_file() else tune(out, cfg)
         evaluate(out, cfg, best)
 
 
@@ -663,7 +674,7 @@ def model_run(args, families):
     """复用同一套拟合与评价函数，按调用入口只训练所选模型家族。"""
     model = families[0] if len(families) == 1 else "pair"
     if args.resume:
-        saved = json.loads((args.resume / "config.json").read_text())
+        saved = json.loads((args.resume / "config.json").read_text(encoding="utf-8"))
         if saved.get("rank_pair_tpe", {}).get("models") != model:
             raise ValueError("续跑目录的 Optuna 模型家族与当前训练入口不同")
         if any((args.tpe, args.tpe_objective, args.tuning_config, args.source, args.out,
@@ -679,7 +690,7 @@ def model_run(args, families):
     cfg = dict(settings)
     if getattr(args, "fusion", None):
         cfg["rank_fusion"] = args.fusion
-    source = args.source or Path(json.loads((RUNS / "baselines/nav_comparison_daily/rank_config.json").read_text())["feature_source"])
+    source = args.source or Path(json.loads((RUNS / "baselines/nav_comparison_daily/rank_config.json").read_text(encoding="utf-8"))["feature_source"])
     cfg.update(feature_source=str(source), parameter_config=str(config_path.resolve()),
                label_gains={key: settings["four_model_targets"][key] for key in BASES},
                lightgbm=dict(settings["lightgbm_four_equal"]["params"], seed=settings["seed"]),
@@ -689,7 +700,7 @@ def model_run(args, families):
     mode = args.validation_mode or settings.get("validation_mode") or ("joint" if args.tpe and families == ("lightgbm",) else "split")
     fixed_validation(cfg, mode)
     cfg["final_early_stop_year"] = int(cfg["early_stop_bounds"][1][:4])
-    template = json.loads(config_path.read_text())
+    template = json.loads(config_path.read_text(encoding="utf-8"))
     set_label_days(template, cfg.get("label_days"))
     if "rank_fusion" in cfg:
         template["rank_fusion"] = cfg["rank_fusion"]
@@ -705,11 +716,10 @@ def model_run(args, families):
     out = args.out or new_run(cfg["rebalance_days"], tag=model + ("_tpe" if args.tpe else "_equal"))
     out.mkdir(parents=True, exist_ok=False)
     print(out, flush=True)
-    (out / "config.json").write_text(json.dumps(cfg, indent=2))
+    (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     if args.tpe:
-        (out / "config_template.json").write_text(json.dumps(template, indent=2))
-        with (out / ".run.lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        (out / "config_template.json").write_text(json.dumps(template, indent=2), encoding="utf-8")
+        with lock_run(out / ".run.lock"):
             evaluate(out, cfg, tune_tpe(out, cfg))
         return
     blocks = scoring_inputs(cfg)

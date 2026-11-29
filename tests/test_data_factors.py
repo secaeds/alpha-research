@@ -73,8 +73,8 @@ class DataPreparationTests(unittest.TestCase):
             for name, days in runs:
                 path = Path(temp) / name
                 path.mkdir()
-                (path / "config.json").write_text(json.dumps({"rebalance_days": days}))
-                (path / "manifest.json").write_text("{}")
+                (path / "config.json").write_text(json.dumps({"rebalance_days": days}), encoding="utf-8")
+                (path / "manifest.json").write_text("{}", encoding="utf-8")
             self.assertEqual(latest_run("manifest.json", rebalance_days=1).name, runs[0][0])
             self.assertEqual(latest_run("manifest.json", rebalance_days=5).name, runs[2][0])
             with self.assertRaises(FileNotFoundError):

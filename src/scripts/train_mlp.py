@@ -111,7 +111,7 @@ def main(argv=None):
     cfg = load_config(args.config)
     cfg["mlp_input_scaling"] = args.input_scaling or cfg.get("mlp_input_scaling", cfg["mlp"].get("input_scaling", "none"))
     set_label_days(cfg, args.label_days)
-    source = args.source or Path(json.loads((RUNS / "baselines/nav_comparison_daily/rank_config.json").read_text())["feature_source"])
+    source = args.source or Path(json.loads((RUNS / "baselines/nav_comparison_daily/rank_config.json").read_text(encoding="utf-8"))["feature_source"])
     names = alpha158_columns(source)
     device = args.device or cfg["mlp"]["device"]
     if device == "cuda" and not torch.cuda.is_available():
@@ -128,7 +128,7 @@ def main(argv=None):
     out = args.out or new_run(cfg["rebalance_days"], tag="mlp")
     out.mkdir(parents=True, exist_ok=False)
     print(out, flush=True)
-    (out / "config.json").write_text(json.dumps(cfg, indent=2))
+    (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     if args.walk_forward is not None:
         return run_walk_forward_mlp(source, names, cfg, out)
     sections = training_periods(source, None, cfg["segments"], cfg["early_stop_bounds"], cfg)

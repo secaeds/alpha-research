@@ -50,7 +50,7 @@ def write_results(config: dict, config_path: Path, inputs: dict[str, Path], out:
     names = dict(display, lightgbm="固定 LightGBM", rolling_lightgbm="滚动 LightGBM", benchmark="中证500价格指数")
     colors = dict(zip(strategies, ("#28649a", "#b52d64", "#087c74", "#b14c27", "#7e549c", "#946916")))
     metrics = pd.read_csv(out / "portfolio_metrics.csv")
-    windows = json.loads((out / "windows.json").read_text())["windows"] if "rolling_lightgbm" in strategies else []
+    windows = json.loads((out / "windows.json").read_text(encoding="utf-8"))["windows"] if "rolling_lightgbm" in strategies else []
     switch_dates = [pd.Timestamp(window["effective"]["test"][0]) for window in windows[1:]]
     switch_caption = "浅灰竖线标出滚动模型的切换日。" if switch_dates else ""
     ic = pd.read_csv(out / "rank_ic_summary.csv", dtype={"year": str})
@@ -60,8 +60,8 @@ def write_results(config: dict, config_path: Path, inputs: dict[str, Path], out:
     curve = pd.read_csv(out / "training_mse.csv")
     if "strategy" in curve:
         curve = curve.loc[curve.strategy.eq("lightgbm")]
-    training = json.loads((out / "training_log.json").read_text())
-    audit = json.loads((out / "execution_audit.json").read_text())
+    training = json.loads((out / "training_log.json").read_text(encoding="utf-8"))
+    audit = json.loads((out / "execution_audit.json").read_text(encoding="utf-8"))
     fit, valid, held_out = (training["split_audit"][split] for split in ("train", "validation", "test"))
     label_start, label_end = config["label_start_days"], config["label_end_days"]
     horizon = label_end - label_start
@@ -158,7 +158,7 @@ def write_results(config: dict, config_path: Path, inputs: dict[str, Path], out:
     report_body = template.format_map(locals())
     if not training_chart:
         report_body = re.sub(r"^\*\*图 (\d+)　", lambda m: f"**图 {int(m[1])-1}　", report_body, flags=re.M)
-    (out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+    (out / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     write_manifest(config_path, inputs, out, root, strategies)
     return save_report(report, report_body)
 
@@ -210,7 +210,7 @@ def write_manifest(config_path: Path, inputs: dict[str, Path], out: Path, root: 
     checksums = {os.path.relpath(path, root): sha256(path) for path in sources}
     manifest = out / "manifest.json"
     features = out / "features.parquet"
-    previous = json.loads(manifest.read_text()) if manifest.exists() else {}
+    previous = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
     feature_key = os.path.relpath(features, root)
     feature_checksum = (sha256(features) if features.is_file()
                         else previous.get("features_sha256", previous.get("sha256", {}).get(feature_key)))
@@ -221,16 +221,16 @@ def write_manifest(config_path: Path, inputs: dict[str, Path], out: Path, root: 
         "dependencies": {name: version(name) for name in dependencies},
         "features_sha256": feature_checksum,
         "sha256": checksums,
-    }, indent=2) + "\n")
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def write_lambdarank(out: Path, k: int, best_iteration: int) -> Path:
     """将头部排序质量与同一组预测的实际组合收益并列展示。"""
     from src.report.charts import plot_portfolio_nav
 
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     suffix, frequency = rebalance_frequency(cfg["rebalance_days"])
-    source = json.loads((out / "source.json").read_text())
+    source = json.loads((out / "source.json").read_text(encoding="utf-8"))
     trained = {"daily_topk_relevance": "lambdarank", "daily_graded_relevance": "graded",
                "daily_quintile_relevance": "quintile", "daily_decile_relevance": "decile",
                "daily_quintile_gap3_relevance": "quintile_gap3"}[source["target"]]
@@ -316,12 +316,12 @@ def write_bottom_comparison(out: Path) -> Path:
     """汇总后 k 名独立成档实验的验证选股、测试持仓和扣费收益。"""
     from src.report.charts import plot_portfolio_nav
 
-    cfg = json.loads((out / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     suffix, frequency = rebalance_frequency(cfg["rebalance_days"])
     report = ROOT / "docs/results" / f"lightgbm_lambdarank_bottom_{suffix}.md"
     links = os.path.relpath(out, report.parent)
     k = cfg["topk"]
-    gains = json.loads((out / "gain_candidates.json").read_text())
+    gains = json.loads((out / "gain_candidates.json").read_text(encoding="utf-8"))
     names = dict(mse="MSE 基线", quintile="原五档", decile="原十档")
     names.update({name: f"增益间距 {gain[1]}" for name, gain in gains.items()})
     top = pd.read_csv(out / "topk_daily.csv").groupby(["split", "strategy"]).mean(numeric_only=True)

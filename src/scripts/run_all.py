@@ -35,9 +35,9 @@ def latest_run(*required: str, rebalance_days: int, winner_families=()) -> Path:
     for path in sorted(RUNS.glob("*"), key=lambda item: item.name[-22:], reverse=True):
         config_path = path / "config.json"
         if path.is_dir() and config_path.is_file() and all((path / name).is_file() for name in required):
-            if json.loads(config_path.read_text()).get("rebalance_days") != rebalance_days:
+            if json.loads(config_path.read_text(encoding="utf-8")).get("rebalance_days") != rebalance_days:
                 continue
-            if winner_families and set(json.loads((path / "winners.json").read_text())) != set(winner_families):
+            if winner_families and set(json.loads((path / "winners.json").read_text(encoding="utf-8"))) != set(winner_families):
                 continue
             return path
     raise FileNotFoundError("没有可继续的实验，请先运行 run_all，或用 --out 指定已有实验目录")
@@ -84,7 +84,7 @@ def evaluate_predictions(config: dict, config_path: Path, out: Path, dates: pd.D
         windows = study_windows(config, out, predictions)
         strategies = (MODEL_SCORES[0], ROLLING_SCORE, MODEL_SCORES[1], *SINGLE_FACTOR_SCORES)
         if "lightgbm" not in predictions and (out / "manifest.json").is_file():
-            archive = json.loads((out / "manifest.json").read_text())
+            archive = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
             if "lightgbm" in archive.get("excluded_from_archive", []):
                 strategies = tuple(name for name in strategies if name != "lightgbm")
         validation = tuple(name for name in MODEL_SCORES if name in strategies)
@@ -178,7 +178,7 @@ def main(argv=None, *, lightgbm_only: bool = False) -> None:
         # 生成训练表，计算每一个交易日的alpha158和未来收益标签
         prepare_features(config, dates, out, workers, through=through)
         if tuning:
-            (out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+            (out / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
             tune_lightgbm(config, out)
             (out / "features.parquet").unlink()
             print(f"调参完成。候选结果 {out / 'trials.csv'}，最佳配置 {out / 'best_config.json'}")
@@ -192,7 +192,7 @@ def main(argv=None, *, lightgbm_only: bool = False) -> None:
 
             # 训练 Rolling lightGBM，给各自的测试窗口打分
             rolling = train_rolling(config, dates, out)
-            windows = json.loads((out / "windows.json").read_text())["windows"]
+            windows = json.loads((out / "windows.json").read_text(encoding="utf-8"))["windows"]
             predictions = merge_rolling_predictions(predictions, rolling, windows)
     # 接手预测表，此时内部有固定LightGBM(MSE)，Rolling LightGBM(MSE)，Ridge(MSE) 三类
     # 补充alpha3,13,44三种传统因子分数，经过了行业、市值中性化，再按照日期和股票代码合并 

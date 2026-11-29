@@ -125,4 +125,4 @@ def evaluate_windows(windows: list[dict], rebalance_days: int, dates: pd.Datetim
     summary.to_csv(out / "window_rank_ic.csv", index=False)
 
     audit = dict(test_predictions=n_test, ic_pairs_by_strategy=daily.groupby("strategy").n_pairs.sum().to_dict())
-    (out / "window_sample_audit.json").write_text(json.dumps(audit, indent=2) + "\n")
+    (out / "window_sample_audit.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")

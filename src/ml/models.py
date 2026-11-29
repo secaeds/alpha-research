@@ -201,19 +201,19 @@ def train_and_predict(config: dict, out: Path, *, include_ridge: bool = True) ->
                early_stop_bounds=config.get("early_stop_bounds", config["segments"]["validation"]), split_audit=split_audit)
     if ridge is not None:
         log.update(ridge_training_label=settings["training_label"], ridge_mse=ridge_mse)
-    (out / "training_log.json").write_text(json.dumps(log, indent=2) + "\n")
+    (out / "training_log.json").write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
     audit_file = out / "data_audit.json"
     if audit_file.exists():
-        audit = json.loads(audit_file.read_text())
+        audit = json.loads(audit_file.read_text(encoding="utf-8"))
         audit["usable_labels_by_split"] = {name: values.get("purged_label_rows", values.get("evaluable_rows"))
                                            for name, values in split_audit.items()}
-        audit_file.write_text(json.dumps(audit, indent=2) + "\n")
+        audit_file.write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
     return predictions
 
 
 def load_predictions(config: dict, out: Path) -> pd.DataFrame:
     """读取当前批次的预测并确认训练参数匹配。"""
-    log = json.loads((out / "training_log.json").read_text())
+    log = json.loads((out / "training_log.json").read_text(encoding="utf-8"))
     log.setdefault("ridge_loss", RIDGE_LOSS)
     log.setdefault("alpha158_processing", "raw")
     log["training_label"] = normalize_training_label(log.get("training_label", ZSCORE_LABEL))
