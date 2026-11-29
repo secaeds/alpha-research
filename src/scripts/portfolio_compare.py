@@ -63,10 +63,10 @@ def build_context(dates: pd.DatetimeIndex, tickers: pd.Index) -> tuple[pd.Series
     return industry, caps, variance
 
 
-def load_scores(path: Path, dates: pd.DatetimeIndex, name: str) -> pd.DataFrame:
-    """读取八模型等权信号并截到测试期。"""
+def load_scores(path: Path, dates: pd.DatetimeIndex, name: str, split: str = "test") -> pd.DataFrame:
+    """读取八模型等权信号并截到指定区间。"""
     frame = pd.read_parquet(path, columns=["trade_date", "ticker", "blend_equal", "split"])
-    frame = frame.loc[frame.split.eq("test"), ["trade_date", "ticker", "blend_equal"]].copy()
+    frame = frame.loc[frame.split.eq(split), ["trade_date", "ticker", "blend_equal"]].copy()
     frame["trade_date"] = pd.to_datetime(frame.trade_date)
     frame = frame[frame.trade_date.isin(dates)]
     if frame.empty:

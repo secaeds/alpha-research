@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>buffer_sweep</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    body {
+      max-width: 1180px;
+      margin: 40px auto;
+      padding: 0 24px 60px;
+      font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      line-height: 1.7;
+      color: #24292f;
+      background: #fff;
+    }
+    h1, h2, h3, h4 { border-bottom: 1px solid #eaecef; padding-bottom: .3em; margin-top: 1.6em; }
+    h1 { font-size: 1.9em; }
+    h2 { font-size: 1.45em; }
+    table { border-collapse: collapse; margin: 16px 0; display: block; overflow-x: auto; font-size: 14px; }
+    th, td { border: 1px solid #d0d7de; padding: 6px 12px; text-align: left; white-space: nowrap; }
+    th { background: #f6f8fa; font-weight: 600; }
+    tr:nth-child(even) td { background: #fafbfc; }
+    code { background: #f6f8fa; padding: 2px 5px; border-radius: 3px; font-size: 90%; }
+    pre { background: #f6f8fa; padding: 14px; overflow-x: auto; border-radius: 6px; }
+    pre code { background: none; padding: 0; }
+    blockquote { border-left: 4px solid #d0d7de; color: #57606a; margin: 0; padding: 0 16px; }
+    a { color: #0969da; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    hr { border: none; border-top: 1px solid #eaecef; margin: 32px 0; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">buffer_sweep</h1>
+</header>
+<h1 id="l2-缓冲与最小持有天数扫描">L2 缓冲与最小持有天数扫描</h1>
+<p>验证集为 2021–2022（485 个交易日），测试集 2023–2025
+只用于最终检验。所有实验复用八模型等权信号，Top-50、T 日打分、T+1
+收盘成交、买卖费率 5/15bps、涨跌停 9.5%。</p>
+<h2 id="验证集宽扫">验证集宽扫</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">buffer</th>
+<th style="text-align: right;">累计收益</th>
+<th style="text-align: right;">Sharpe</th>
+<th style="text-align: right;">最大回撤</th>
+<th style="text-align: right;">年化单边换手</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.08%</td>
+<td style="text-align: right;">0.133</td>
+<td style="text-align: right;">-34.48%</td>
+<td style="text-align: right;">23.73</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2.01%</td>
+<td style="text-align: right;">0.153</td>
+<td style="text-align: right;">-33.93%</td>
+<td style="text-align: right;">23.59</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5.82%</td>
+<td style="text-align: right;">0.237</td>
+<td style="text-align: right;">-32.42%</td>
+<td style="text-align: right;">21.62</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">12.97%</td>
+<td style="text-align: right;">0.390</td>
+<td style="text-align: right;">-32.67%</td>
+<td style="text-align: right;">13.96</td>
+</tr>
+<tr>
+<td style="text-align: right;">3.5</td>
+<td style="text-align: right;">3.81%</td>
+<td style="text-align: right;">0.192</td>
+<td style="text-align: right;">-35.13%</td>
+<td style="text-align: right;">9.80</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">17.48%</td>
+<td style="text-align: right;">0.486</td>
+<td style="text-align: right;">-29.85%</td>
+<td style="text-align: right;">6.63</td>
+</tr>
+<tr>
+<td style="text-align: right;">4.5</td>
+<td style="text-align: right;">5.27%</td>
+<td style="text-align: right;">0.226</td>
+<td style="text-align: right;">-28.16%</td>
+<td style="text-align: right;">4.07</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">6.60%</td>
+<td style="text-align: right;">0.255</td>
+<td style="text-align: right;">-31.37%</td>
+<td style="text-align: right;">2.53</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">-1.90%</td>
+<td style="text-align: right;">0.053</td>
+<td style="text-align: right;">-33.17%</td>
+<td style="text-align: right;">0.93</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">-2.23%</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">-33.89%</td>
+<td style="text-align: right;">0.60</td>
+</tr>
+</tbody>
+</table>
+<p><img src="buffer_curve.png" alt="buffer 曲线" /></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">hold</th>
+<th style="text-align: right;">累计收益</th>
+<th style="text-align: right;">Sharpe</th>
+<th style="text-align: right;">最大回撤</th>
+<th style="text-align: right;">年化单边换手</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1.08%</td>
+<td style="text-align: right;">0.133</td>
+<td style="text-align: right;">-34.48%</td>
+<td style="text-align: right;">23.73</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1.50%</td>
+<td style="text-align: right;">0.142</td>
+<td style="text-align: right;">-34.92%</td>
+<td style="text-align: right;">20.88</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">9.70%</td>
+<td style="text-align: right;">0.317</td>
+<td style="text-align: right;">-35.18%</td>
+<td style="text-align: right;">17.87</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">14.14%</td>
+<td style="text-align: right;">0.408</td>
+<td style="text-align: right;">-30.79%</td>
+<td style="text-align: right;">13.74</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">19.30%</td>
+<td style="text-align: right;">0.501</td>
+<td style="text-align: right;">-32.58%</td>
+<td style="text-align: right;">12.27</td>
+</tr>
+<tr>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">24.89%</td>
+<td style="text-align: right;">0.620</td>
+<td style="text-align: right;">-29.39%</td>
+<td style="text-align: right;">10.77</td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">7.19%</td>
+<td style="text-align: right;">0.265</td>
+<td style="text-align: right;">-32.74%</td>
+<td style="text-align: right;">9.36</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">-1.09%</td>
+<td style="text-align: right;">0.082</td>
+<td style="text-align: right;">-33.38%</td>
+<td style="text-align: right;">7.82</td>
+</tr>
+</tbody>
+</table>
+<p><img src="hold_curve.png" alt="hold 曲线" /></p>
+<h2 id="窄扫">窄扫</h2>
+<p>窄扫在宽扫最优点附近加密，结果并入上面的曲线。</p>
+<h2 id="测试集检验">测试集检验</h2>
+<p>只把验证集选出的参数拿到测试集，不在测试集上扫描。</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>来源</th>
+<th style="text-align: right;">测试集累计收益</th>
+<th style="text-align: right;">Sharpe</th>
+<th style="text-align: right;">最大回撤</th>
+<th style="text-align: right;">年化单边换手</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基线</td>
+<td>—</td>
+<td style="text-align: right;">69.54%</td>
+<td style="text-align: right;">0.991</td>
+<td style="text-align: right;">-23.33%</td>
+<td style="text-align: right;">19.31</td>
+</tr>
+<tr>
+<td>buffer 3σ</td>
+<td>上一轮固定参数</td>
+<td style="text-align: right;">73.10%</td>
+<td style="text-align: right;">1.086</td>
+<td style="text-align: right;">-17.30%</td>
+<td style="text-align: right;">11.07</td>
+</tr>
+<tr>
+<td>buffer 4σ</td>
+<td>验证集最优</td>
+<td style="text-align: right;">48.32%</td>
+<td style="text-align: right;">0.836</td>
+<td style="text-align: right;">-19.51%</td>
+<td style="text-align: right;">4.95</td>
+</tr>
+<tr>
+<td>hold 12 天</td>
+<td>验证集最优</td>
+<td style="text-align: right;">60.45%</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">-18.93%</td>
+<td style="text-align: right;">9.78</td>
+</tr>
+</tbody>
+</table>
+<p><img src="test_compare.png" alt="测试集对比" /></p>
+<h2 id="结论">结论</h2>
+<p>验证集上 buffer 曲线在 3–5σ 之间呈锯齿状：3σ 是 12.97%，3.5σ 掉到
+3.81%，4σ 冲到 17.48%，4.5σ 又回落到 5.27%，5σ 是 6.60%。4σ
+是一个孤立尖峰，不是平滑的平台。hold 曲线更像倒 U，12 天见顶 24.89%，15
+天快速衰减到 7.19%。</p>
+<p>两个最优点在测试集上都没有跑赢基线：buffer 4σ 只有 48.32%，hold 12 天
+60.45%，都低于基线的 69.54%。</p>
+<p>反观上一轮按经验固定的 buffer 3σ，在验证集只有
+12.97%，不是最优，但测试集 73.10%，是四组里最好的。这说明：</p>
+<ul>
+<li>参数曲面有明显的尖峰，单点最优很可能是验证期持仓路径的偶然结果。</li>
+<li>验证集只有 485 天，样本不足以稳定地区分 3σ 和 4σ。</li>
+<li>更稳健的选法是看平台或跨期一致性，而不是取单点最大。</li>
+</ul>
+<p>行业配额、凸优化和这次扫描都指向同一个结论：组合构建的有效区间存在，但精确最优点不可信。</p>
+</body>
+</html>

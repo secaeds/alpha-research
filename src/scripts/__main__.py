@@ -20,6 +20,7 @@ COMMANDS = {
     "mlp": ("train_mlp", "main", "MLP 固定或滚动训练"),
     "portfolio-compare": ("portfolio_compare", "main", "组合构建对照：行业配额、换手控制与凸优化"),
     "portfolio-report": ("portfolio_report", "main", "生成组合构建对照的图表与报告"),
+    "buffer-sweep": ("buffer_sweep", "main", "验证集扫描 L2 缓冲与最小持有天数"),
 }
 
 
