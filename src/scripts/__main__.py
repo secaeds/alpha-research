@@ -18,6 +18,8 @@ COMMANDS = {
     "pair-tuning": ("ml.tree_experiment", "main", "按验证期组合排名损失联合调优八个 LightGBM/XGBoost 排序器"),
     "tra": ("run_tra", "main", "Alpha158 时序 TRA 与冻结树模型的五组对照"),
     "mlp": ("train_mlp", "main", "MLP 固定或滚动训练"),
+    "portfolio-compare": ("portfolio_compare", "main", "组合构建对照：行业配额、换手控制与凸优化"),
+    "portfolio-report": ("portfolio_report", "main", "生成组合构建对照的图表与报告"),
 }
 
 

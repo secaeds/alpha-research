@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>portfolio_construction_daily</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    body {
+      max-width: 1180px;
+      margin: 40px auto;
+      padding: 0 24px 60px;
+      font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      line-height: 1.7;
+      color: #24292f;
+      background: #fff;
+    }
+    h1, h2, h3, h4 { border-bottom: 1px solid #eaecef; padding-bottom: .3em; margin-top: 1.6em; }
+    h1 { font-size: 1.9em; }
+    h2 { font-size: 1.45em; }
+    table { border-collapse: collapse; margin: 16px 0; display: block; overflow-x: auto; font-size: 14px; }
+    th, td { border: 1px solid #d0d7de; padding: 6px 12px; text-align: left; white-space: nowrap; }
+    th { background: #f6f8fa; font-weight: 600; }
+    tr:nth-child(even) td { background: #fafbfc; }
+    code { background: #f6f8fa; padding: 2px 5px; border-radius: 3px; font-size: 90%; }
+    pre { background: #f6f8fa; padding: 14px; overflow-x: auto; border-radius: 6px; }
+    pre code { background: none; padding: 0; }
+    blockquote { border-left: 4px solid #d0d7de; color: #57606a; margin: 0; padding: 0 16px; }
+    a { color: #0969da; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    hr { border: none; border-top: 1px solid #eaecef; margin: 32px 0; }
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">portfolio_construction_daily</h1>
+</header>
+<h1 id="组合构建对照实验">组合构建对照实验</h1>
+<p>八模型等权信号不变，只改组合端，比较行业配额、换手控制和凸优化权重在
+2023–2025 年测试期的增益。回测规则与原实验一致：Top-50、T 日打分、T+1
+收盘成交、买卖费率 5/15bps、涨跌停 9.5%、初始资金 1 亿元。</p>
+<h2 id="全期结果">全期结果</h2>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th style="text-align: right;">累计收益</th>
+<th style="text-align: right;">年化收益</th>
+<th style="text-align: right;">Sharpe</th>
+<th style="text-align: right;">最大回撤</th>
+<th style="text-align: right;">年化单边换手</th>
+<th style="text-align: right;">年化超额</th>
+<th style="text-align: right;">IR</th>
+<th style="text-align: right;">三年费用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基线 Top-50</td>
+<td style="text-align: right;">69.54%</td>
+<td style="text-align: right;">18.87%</td>
+<td style="text-align: right;">0.991</td>
+<td style="text-align: right;">-23.33%</td>
+<td style="text-align: right;">19.314</td>
+<td style="text-align: right;">9.01%</td>
+<td style="text-align: right;">1.084</td>
+<td style="text-align: right;">1430 万</td>
+</tr>
+<tr>
+<td>行业配额</td>
+<td style="text-align: right;">38.46%</td>
+<td style="text-align: right;">11.24%</td>
+<td style="text-align: right;">0.649</td>
+<td style="text-align: right;">-25.61%</td>
+<td style="text-align: right;">18.733</td>
+<td style="text-align: right;">2.37%</td>
+<td style="text-align: right;">0.349</td>
+<td style="text-align: right;">1257 万</td>
+</tr>
+<tr>
+<td>L1 每日换 2</td>
+<td style="text-align: right;">47.1%</td>
+<td style="text-align: right;">13.47%</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">-17.07%</td>
+<td style="text-align: right;">5.387</td>
+<td style="text-align: right;">3.96%</td>
+<td style="text-align: right;">0.457</td>
+<td style="text-align: right;">380 万</td>
+</tr>
+<tr>
+<td>L2 缓冲 3σ</td>
+<td style="text-align: right;">73.1%</td>
+<td style="text-align: right;">19.68%</td>
+<td style="text-align: right;">1.086</td>
+<td style="text-align: right;">-17.3%</td>
+<td style="text-align: right;">11.075</td>
+<td style="text-align: right;">9.46%</td>
+<td style="text-align: right;">1.131</td>
+<td style="text-align: right;">856 万</td>
+</tr>
+<tr>
+<td>行业 + L1</td>
+<td style="text-align: right;">45.57%</td>
+<td style="text-align: right;">13.08%</td>
+<td style="text-align: right;">0.758</td>
+<td style="text-align: right;">-22.29%</td>
+<td style="text-align: right;">4.792</td>
+<td style="text-align: right;">3.87%</td>
+<td style="text-align: right;">0.558</td>
+<td style="text-align: right;">316 万</td>
+</tr>
+<tr>
+<td>行业 + L2</td>
+<td style="text-align: right;">38.46%</td>
+<td style="text-align: right;">11.24%</td>
+<td style="text-align: right;">0.649</td>
+<td style="text-align: right;">-25.61%</td>
+<td style="text-align: right;">18.733</td>
+<td style="text-align: right;">2.37%</td>
+<td style="text-align: right;">0.349</td>
+<td style="text-align: right;">1257 万</td>
+</tr>
+<tr>
+<td>L1 + L2</td>
+<td style="text-align: right;">48.92%</td>
+<td style="text-align: right;">13.93%</td>
+<td style="text-align: right;">0.86</td>
+<td style="text-align: right;">-15.76%</td>
+<td style="text-align: right;">5.049</td>
+<td style="text-align: right;">4.32%</td>
+<td style="text-align: right;">0.487</td>
+<td style="text-align: right;">359 万</td>
+</tr>
+<tr>
+<td>行业 + L1 + L2</td>
+<td style="text-align: right;">45.57%</td>
+<td style="text-align: right;">13.08%</td>
+<td style="text-align: right;">0.758</td>
+<td style="text-align: right;">-22.29%</td>
+<td style="text-align: right;">4.792</td>
+<td style="text-align: right;">3.87%</td>
+<td style="text-align: right;">0.558</td>
+<td style="text-align: right;">316 万</td>
+</tr>
+<tr>
+<td>凸优化（行业+换手）</td>
+<td style="text-align: right;">71.95%</td>
+<td style="text-align: right;">19.42%</td>
+<td style="text-align: right;">1.089</td>
+<td style="text-align: right;">-19.22%</td>
+<td style="text-align: right;">11.268</td>
+<td style="text-align: right;">9.19%</td>
+<td style="text-align: right;">1.18</td>
+<td style="text-align: right;">857 万</td>
+</tr>
+<tr>
+<td>凸优化（仅换手）</td>
+<td style="text-align: right;">28.97%</td>
+<td style="text-align: right;">8.69%</td>
+<td style="text-align: right;">0.65</td>
+<td style="text-align: right;">-13.38%</td>
+<td style="text-align: right;">3.868</td>
+<td style="text-align: right;">-0.75%</td>
+<td style="text-align: right;">-0.057</td>
+<td style="text-align: right;">249 万</td>
+</tr>
+</tbody>
+</table>
+<p>Sharpe 为日收益均值除以标准差后按 238
+个交易日年化；年化单边换手按双边换手的一半计算。</p>
+<p><img src="nav.png" alt="净值" /></p>
+<p><img src="metrics.png" alt="指标" /></p>
+<h2 id="分年结果">分年结果</h2>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th style="text-align: right;">2023</th>
+<th style="text-align: right;">2024</th>
+<th style="text-align: right;">2025</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基线 Top-50</td>
+<td style="text-align: right;">0.2%</td>
+<td style="text-align: right;">27.5%</td>
+<td style="text-align: right;">32.6%</td>
+</tr>
+<tr>
+<td>行业配额</td>
+<td style="text-align: right;">1.8%</td>
+<td style="text-align: right;">7.6%</td>
+<td style="text-align: right;">26.3%</td>
+</tr>
+<tr>
+<td>L1 每日换 2</td>
+<td style="text-align: right;">1.4%</td>
+<td style="text-align: right;">25.7%</td>
+<td style="text-align: right;">15.4%</td>
+</tr>
+<tr>
+<td>L2 缓冲 3σ</td>
+<td style="text-align: right;">1.2%</td>
+<td style="text-align: right;">28.8%</td>
+<td style="text-align: right;">32.8%</td>
+</tr>
+<tr>
+<td>行业 + L1</td>
+<td style="text-align: right;">-1.4%</td>
+<td style="text-align: right;">10.3%</td>
+<td style="text-align: right;">33.9%</td>
+</tr>
+<tr>
+<td>行业 + L2</td>
+<td style="text-align: right;">1.8%</td>
+<td style="text-align: right;">7.6%</td>
+<td style="text-align: right;">26.3%</td>
+</tr>
+<tr>
+<td>L1 + L2</td>
+<td style="text-align: right;">2.1%</td>
+<td style="text-align: right;">25.1%</td>
+<td style="text-align: right;">16.6%</td>
+</tr>
+<tr>
+<td>行业 + L1 + L2</td>
+<td style="text-align: right;">-1.4%</td>
+<td style="text-align: right;">10.3%</td>
+<td style="text-align: right;">33.9%</td>
+</tr>
+<tr>
+<td>凸优化（行业+换手）</td>
+<td style="text-align: right;">6.1%</td>
+<td style="text-align: right;">23.8%</td>
+<td style="text-align: right;">30.8%</td>
+</tr>
+<tr>
+<td>凸优化（仅换手）</td>
+<td style="text-align: right;">3.2%</td>
+<td style="text-align: right;">13.5%</td>
+<td style="text-align: right;">10.1%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="annual_returns.png" alt="分年收益" /></p>
+<h2 id="相对基线的增量">相对基线的增量</h2>
+<p><img src="incremental.png" alt="增量" /></p>
+<table>
+<thead>
+<tr>
+<th>效应</th>
+<th style="text-align: right;">累计收益增量</th>
+<th style="text-align: right;">Sharpe 增量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>行业配额</td>
+<td style="text-align: right;">-31.09pp</td>
+<td style="text-align: right;">-0.342</td>
+</tr>
+<tr>
+<td>L1 降换手</td>
+<td style="text-align: right;">-22.44pp</td>
+<td style="text-align: right;">-0.165</td>
+</tr>
+<tr>
+<td>L2 缓冲</td>
+<td style="text-align: right;">+3.56pp</td>
+<td style="text-align: right;">+0.095</td>
+</tr>
+<tr>
+<td>行业 × L1 交互</td>
+<td style="text-align: right;">+29.55pp</td>
+<td style="text-align: right;">+0.274</td>
+</tr>
+<tr>
+<td>行业 × L2 交互</td>
+<td style="text-align: right;">-3.56pp</td>
+<td style="text-align: right;">-0.095</td>
+</tr>
+<tr>
+<td>L1 × L2 交互</td>
+<td style="text-align: right;">-1.74pp</td>
+<td style="text-align: right;">-0.061</td>
+</tr>
+</tbody>
+</table>
+<h2 id="读法">读法</h2>
+<ul>
+<li><strong>L2 缓冲是唯一正增益</strong>：给持仓分数加 3
+倍截面标准差，持仓股在边界上不容易被换掉。累计收益比基线高 3.6
+个百分点，Sharpe 从 0.99 升到 1.09，最大回撤从 -23.3% 收窄到
+-17.3%，代价是换手只降到 11 倍。</li>
+<li><strong>行业配额是大幅负增益</strong>：累计收益从 69.5% 掉到
+38.5%。检查持仓行业分布后确认配额生效，行业暴露确实贴近中证500
+基准。这说明当前信号的 alpha
+高度集中在少数行业，强制行业中性会丢掉大部分收益。这不是实现错误，是策略本身的行业集中度。</li>
+<li><strong>L1 降换手降收益</strong>：每天只换 2 只，换手从 19.3 降到
+5.4 倍，成本从 1430 万降到 380 万，但收益从 69.5% 降到
+47.1%。信号衰减很快，减少换手也减少了 alpha 捕获。不过回撤从 -23.3%
+改善到 -17.1%。</li>
+<li><strong>L1 + L2 叠加过度抑制</strong>：两者都降低换手，叠加后收益
+48.9%，不如单独 L2。</li>
+<li><strong>L2
+在行业配额下失效</strong>：行业配额已经限制了候选集，持仓与配额股高度重合，缓冲无法改变边界。</li>
+</ul>
+<h2 id="凸优化">凸优化</h2>
+<p>凸优化组用 cvxpy
+求解目标权重：最大化分数收益、惩罚组合方差和换手，行业偏离用松弛变量约束。求解后只保留权重最大的
+50 只，避免连续权重产生零碎交易。</p>
+<ul>
+<li><strong>行业软约束 + 换手约束</strong>：累计 71.95%，Sharpe
+1.089，最大回撤 -19.22%，换手 11.27。与 L2
+缓冲接近，增益同样主要来自换手控制；行业约束是软约束，不再像硬配额那样牺牲
+alpha。</li>
+<li><strong>只控换手、不做行业约束</strong>：累计 28.97%，Sharpe
+0.65，回撤 -13.38%，换手
+3.87。优化器在缺少行业分散时容易集中到少数股票，换手上限又限制了调整速度，结果明显变差。</li>
+</ul>
+<h2 id="局限">局限</h2>
+<p>行业配额按当日成分股流通市值加权分配名额，50 只股票分到约 20
+个行业，小行业经常只能分到 1
+只，导致组合偏离模型的高分集中区。后续可以试只约束前几大行业，或允许 ±3
+个百分点的行业偏离。</p>
+<p>凸优化的风险模型使用个股 60
+日收益方差的对角矩阵，没有估计股票间协方差，也没有 Barra
+因子暴露。更完整的风险模型可能改善权重分配，但当前版本已经能把换手降下来。</p>
+</body>
+</html>

@@ -40,6 +40,7 @@ data/raw ──→ data/processed ──→ Alpha158 因子 ──→ 模型训�
 | 换模型结构或损失 | `src/ml/models.py`、`src/ml/mlp.py` | 对应 `src/scripts/train_*.py` |
 | 调树模型超参 | `configs/tuning.json`、`src/ml/tuning.py` | `src/ml/tree_experiment.py` |
 | 改回测规则（持仓数、换手、费率、涨跌停） | `configs/research.json` 的 `topk` / `n_drop` / `buy_fee_bps` / `sell_fee_bps` / `limit_threshold` | `src/backtest/engine.py` |
+| 改组合构建（行业约束、换手缓冲、权重优化） | `src/backtest/portfolio_strategies.py`、`src/scripts/portfolio_compare.py` | `docs/results/portfolio_construction/portfolio_construction_daily.md` |
 | 改进场价格（收盘/开盘/VWAP） | `configs/research.json` 的 `buy_price` | `src/backtest/engine.py` 的 `exchange_bars()` |
 | 改报告模板或图表 | `src/report/research.py`、`src/report/charts.py` | `src/report/strategy_report.md` |
 | 跑某个实验 | `src/scripts/__main__.py` 的任务表 | 对应 `src/scripts/train_*.py` 的 `--help` |
@@ -81,6 +82,8 @@ data/raw ──→ data/processed ──→ Alpha158 因子 ──→ 模型训�
 
 `docs/results/ml_study_daily.md` 是六方法综合报告，`docs/results/lightgbm_study_daily.md` 是单模型报告。
 
+组合构建对照实验写入 `results/portfolio_study/<轮次>/`，每组一个子目录，`summary.csv` 和 `annual_summary.csv` 是汇总。对应报告和图表在 `docs/results/portfolio_construction/`。
+
 ## 常用命令
 
 在项目根目录、`qlib` 环境下运行：
@@ -90,6 +93,8 @@ python -B -m src.scripts --help
 python -B -m src.scripts study              # 六方法比较
 python -B -m src.scripts lightgbm --loss mse
 python -B -m src.scripts eight-rankers --validation-mode split
+python -B -m src.scripts portfolio-compare  # 组合构建对照实验
+python -B -m src.scripts portfolio-report   # 生成组合构建图表与报告
 python -B -m tools.build_feature_cache      # 重建 Alpha158 特征缓存
 python -B -m unittest discover -s tests -v
 ```

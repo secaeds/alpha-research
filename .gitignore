@@ -4,6 +4,7 @@ PANDAS_DATAFRAME_GUIDE.md
 
 *.png
 !/docs/results/csi500_research/**/*.png
+!/docs/results/portfolio_construction/*.png
 __pycache__/
 *.pyc
 *.parquet
@@ -14,6 +15,7 @@ tutorials/*
 /results/
 /docs/results/*
 !/docs/results/csi500_research/
+!/docs/results/portfolio_construction/
 !/docs/results/expanding_pair_daily.md
 !/docs/results/sliding_pair_daily.md
 !/docs/results/strategy_summary_daily.md
