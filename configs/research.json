@@ -102,6 +102,22 @@
   "xgboost_four_equal": {
     "description": "用 single_xgboost.params 和 four_model_targets 训练四个模型，每天的排名百分位各占 25%。"
   },
+  "single_catboost": {
+    "description": "四个 CatBoost 排序器共用以下参数，目标与增益沿用 four_model_targets，每天的排名百分位各占 25%。",
+    "params": {
+      "loss_function": "YetiRank",
+      "eval_metric": "NDCG:top=50",
+      "learning_rate": 0.02554240953288225,
+      "depth": 6,
+      "l2_leaf_reg": 3.0313549368752515,
+      "random_strength": 1.0,
+      "bootstrap_type": "Bernoulli",
+      "subsample": 0.8,
+      "rsm": 0.5,
+      "border_count": 128,
+      "thread_count": 16
+    }
+  },
   "lightgbm_xgboost_blend": {
     "description": "混合两类四模型等权分数。XGBoost 占以下比例，剩余部分给 LightGBM。",
     "xgboost_weight": 0.5

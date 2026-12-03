@@ -62,6 +62,8 @@ def load_config(path: Path = CONFIG_FILE) -> dict:
             config["lightgbm_tuning"] = single["tuning"]
     if "single_xgboost" in config:
         config["xgboost"] = config.pop("single_xgboost")["params"]
+    if "single_catboost" in config:
+        config["catboost"] = config.pop("single_catboost")["params"]
     if "xgboost_four_equal" in config:
         ensemble = config.pop("xgboost_four_equal")
         if "tuning" in ensemble:

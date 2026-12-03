@@ -9,6 +9,7 @@ COMMANDS = {
     "lightgbm": ("train_lightgbm", "main", "LightGBM 四等权排序或 MSE 回归"),
     "lambdarank": ("compare_rank_labels", "main", "比较排序标签和增益"),
     "eight-rankers": ("train_eight_rankers", "main", "LightGBM + XGBoost 八排序器等权"),
+    "twelve-rankers": ("train_catboost", "main", "LightGBM + XGBoost + CatBoost 十二排序器等权"),
     "xgboost": ("train_xgboost", "main", "独立 XGBoost 四排序器等权"),
     "regime-fusion": ("regime_fusion", "main", "复用四个排序器评价六种市场状态融合方案"),
     "lightgbm-equal": ("train_lightgbm", "equal_main", "LightGBM 四目标等权训练、选参与回测"),

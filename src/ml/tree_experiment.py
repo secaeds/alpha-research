@@ -34,9 +34,12 @@ from src.ml.rank_validation import (
 from src.scripts.run_all import RUNS, latest_run, new_run
 from src.scripts.train_lightgbm import fit_ranker
 from src.scripts.train_xgboost import fit_target
+from src.scripts.train_catboost import fit_cat_ranker
 from src.data.research_panel import segment_masks
 
 FAMILIES = ("lightgbm", "xgboost")
+SIGNALS = {"lightgbm": "equal", "xgboost": "xgb_equal", "catboost": "cat_equal"}
+PREFIXES = {"lightgbm": "", "xgboost": "xgb_", "catboost": "cat_"}
 
 
 def check_config(cfg):
@@ -96,6 +99,17 @@ def train_candidate(out, family, params, cfg, blocks, xmat, valid_x=None, *, tar
                     (temp / "lambdarank.txt").replace(path)
             if valid_x is not None:
                 predictions[target] = model.predict(valid_x, num_threads=params["num_threads"])
+        elif family == "catboost":
+            from catboost import CatBoostRanker
+
+            path = folder / "model.cbm"
+            if path.exists():
+                model = CatBoostRanker()
+                model.load_model(str(path))
+            else:
+                model = fit_cat_ranker(blocks, gains, params, cfg, folder)
+            if valid_x is not None:
+                predictions[target] = model.predict(valid_x)
         else:
             path = folder / "model.ubj"
             if path.exists():
@@ -684,7 +698,7 @@ def model_run(args, families):
     if not args.tpe and (args.tpe_objective or args.tuning_config):
         raise ValueError("--tpe-objective 和 --tuning-config 需要 --tpe")
     default_config = RUNS / "daily_pair_tuning_20261122_100328_550844/best_config.json" if model == "pair" or args.tpe else CONFIG_FILE
-    config_path = args.config or default_config
+    config_path = args.config or (default_config if default_config.is_file() else CONFIG_FILE)
     settings = load_config(config_path)
     set_label_days(settings, args.label_days)
     cfg = dict(settings)
@@ -695,8 +709,10 @@ def model_run(args, families):
                label_gains={key: settings["four_model_targets"][key] for key in BASES},
                lightgbm=dict(settings["lightgbm_four_equal"]["params"], seed=settings["seed"]),
                xgboost=dict(settings["xgboost"], seed=settings["seed"]))
+    if "catboost" in settings:
+        cfg["catboost"] = dict(settings["catboost"], seed=settings["seed"])
     if "xgboost" in families:
-        cfg["xgboost"]["objective"] = args.xgboost_loss or cfg["xgboost"]["objective"]
+        cfg["xgboost"]["objective"] = getattr(args, "xgboost_loss", None) or cfg["xgboost"]["objective"]
     mode = args.validation_mode or settings.get("validation_mode") or ("joint" if args.tpe and families == ("lightgbm",) else "split")
     fixed_validation(cfg, mode)
     cfg["final_early_stop_year"] = int(cfg["early_stop_bounds"][1][:4])
@@ -713,7 +729,8 @@ def model_run(args, families):
                                     models=model, criterion=args.tpe_objective or "ndcg", joint_validation=mode != "split")
         if cfg["rank_pair_tpe"]["criterion"] == "composite":
             cfg["rank_pair_tpe"]["return_scale"] = COMPOSITE_RETURN_SCALE
-    out = args.out or new_run(cfg["rebalance_days"], tag=model + ("_tpe" if args.tpe else "_equal"))
+    tag = "twelve" if "catboost" in families else model
+    out = args.out or new_run(cfg["rebalance_days"], tag=tag + ("_tpe" if args.tpe else "_equal"))
     out.mkdir(parents=True, exist_ok=False)
     print(out, flush=True)
     (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
@@ -729,18 +746,18 @@ def model_run(args, families):
     del blocks, matrices
     features = alpha158_columns(source)
     parts = []
-    signal = "blend_equal" if len(families) == 2 else "xgb_equal"
+    signal = "blend_equal" if len(families) >= 2 else SIGNALS[families[0]]
     for split in ("validation", "test"):
         frame = read_period(source, cfg["segments"][split], cfg)
         scores = frame[["trade_date", "ticker", "label", "label_end_date", "evaluable", "grade"]].copy()
         for family in families:
             raw = frozen_scores(out, family, cfg[family], frame[features])
-            prefix = "" if family == "lightgbm" else "xgb_"
+            prefix = PREFIXES[family]
             names = [prefix + target for target in BASES]
             scores = scores.join(raw.add_prefix(prefix))
-            scores["equal" if family == "lightgbm" else "xgb_equal"] = equal_ranks(scores, names)
-        if len(families) == 2:
-            scores[signal] = (scores.equal + scores.xgb_equal) / 2
+            scores[SIGNALS[family]] = equal_ranks(scores, names)
+        if len(families) >= 2:
+            scores[signal] = scores[[SIGNALS[family] for family in families]].mean(axis=1)
         validation_loss(scores, scores[signal], cfg["label_gains"], cfg["topk"]).to_csv(
             out / f"{split}_loss_daily.csv", index=False)
         parts.append(scores.assign(split=split))

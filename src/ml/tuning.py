@@ -219,6 +219,7 @@ def frozen_scores(folder, family, params, x, *, targets=None):
     """从归档恢复四个排序器，核对列名和顺序后返回原始分数。"""
     import lightgbm as lgb
     import xgboost as xgb
+    from catboost import CatBoostRanker
     from src.ml.rank_validation import BASES
 
     raw = pd.DataFrame(index=x.index)
@@ -227,14 +228,20 @@ def frozen_scores(folder, family, params, x, *, targets=None):
         if family == "lightgbm":
             model = lgb.Booster(model_file=str(model_dir/"lambdarank.txt"))
             columns = model.feature_name()
+            values = model.predict(x, num_threads=params["num_threads"])
+        elif family == "catboost":
+            model = CatBoostRanker()
+            model.load_model(str(model_dir/"model.cbm"))
+            columns = model.feature_names_
+            values = model.predict(x)
         else:
             model = xgb.Booster()
             model.load_model(model_dir/"model.ubj")
             columns = model.feature_names
+            values = model.inplace_predict(x)
         if columns != x.columns.tolist():
             raise ValueError(f"{model_dir} 模型列名或顺序与输入不符")
-        raw[target] = (model.predict(x, num_threads=params["num_threads"]) if family == "lightgbm"
-                       else model.inplace_predict(x))
+        raw[target] = values
     if not np.isfinite(raw).all().all():
         raise ValueError(f"{family} 预测存在无效分数")
     return raw
