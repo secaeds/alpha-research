@@ -21,8 +21,9 @@ from src.factors import factor_batches
 from src.factors.alpha158 import alpha158_spec
 
 
-def prepare_features(config: dict, dates: pd.DatetimeIndex, out: Path, workers: int, *, through: str | None = None) -> None:
-    """准备交易日行情和成分股，生成全实验共用的 Alpha158 特征。"""
+def prepare_features(config: dict, dates: pd.DatetimeIndex, out: Path, workers: int, *,
+                     through: str | None = None, family: str = "alpha158", start: str | None = None) -> None:
+    """准备交易日行情和成分股，生成指定因子组的特征。"""
     daily = pd.read_parquet(INPUTS["prices"])
     members = prepare_membership(pd.read_parquet(INPUTS["membership"]))
     if not pd.DatetimeIndex(members.trade_date.unique()).as_unit("ns").equals(dates.as_unit("ns")):
@@ -39,14 +40,16 @@ def prepare_features(config: dict, dates: pd.DatetimeIndex, out: Path, workers: 
         panel_observation_status=panel.daily.observation_status.value_counts().to_dict(),
         price_keys_unique=True, member_keys_unique=True, snapshot_dates_at_or_before_signals=True,
     )
-    if config.get("alpha158_processing", "raw") == "neutral":
+    if family == "alpha158" and config.get("alpha158_processing", "raw") == "neutral":
         with TemporaryDirectory(dir=out, prefix="raw-") as work:
             raw_dir = Path(work)
-            build_features(panel, members, config, raw_dir, workers, input_audit=input_audit)
+            build_features(panel, members, config, raw_dir, workers, input_audit=input_audit,
+                           family=family, start=start)
             del daily, panel
             prepare_neutral_features(config, raw_dir, out)
     else:
-        build_features(panel, members, config, out, workers, input_audit=input_audit)
+        build_features(panel, members, config, out, workers, input_audit=input_audit,
+                       family=family, start=start)
 
 
 def mad_feature_batches(path: Path, names: list[str]) -> Iterator[pd.DataFrame]:
@@ -64,20 +67,23 @@ def mad_feature_batches(path: Path, names: list[str]) -> Iterator[pd.DataFrame]:
 
 
 def build_features(panel: ResearchPanel, members: pd.DataFrame, config: dict, out: Path, workers: int,
-                   *, input_audit: dict | None = None) -> None:
-    """用行情、成员长表与研究配置生成 Alpha158 特征和标签，并写入 out。"""
+                   *, input_audit: dict | None = None, family: str = "alpha158",
+                   start: str | None = None) -> None:
+    """用行情、成员长表与研究配置生成指定因子组的特征和标签，并写入 out。"""
     bars = panel.daily.loc[panel.daily.observation_status.eq("observed"), ["ticker", "trade_date", "vwap_adj"]]
     eligible = members[["ticker", "trade_date", "source_snapshot_date"]].merge(
         bars[["ticker", "trade_date"]], on=["ticker", "trade_date"], how="inner", validate="one_to_one")
     eligible = eligible.loc[eligible.trade_date.ge(panel.calendar[config["feature_warmup_days"]])]
+    if start is not None:
+        eligible = eligible.loc[eligible.trade_date.ge(pd.Timestamp(start))]
     keys = execution_labels(panel, eligible, config["label_start_days"], config["label_end_days"])
     labels = keys.set_index(["ticker", "trade_date"])
-    infinite_counts = np.zeros(158, dtype=np.int64)
-    spec = alpha158_spec()
+    spec = alpha158_spec() if family == "alpha158" else [{"name": f"Alpha{i}"} for i in range(1, 102)]
     names = [entry["name"] for entry in spec]
+    infinite_counts = np.zeros(len(names), dtype=np.int64)
 
     def labeled_batches():
-        for values in factor_batches("alpha158", panel, eligible, panel.calendar, config, workers=workers):
+        for values in factor_batches(family, panel, eligible, panel.calendar, config, workers=workers):
             block = values.join(labels, on=["ticker", "trade_date"], validate="many_to_one")[[*keys.columns, *names]]
             inputs = block[names].to_numpy(dtype=np.float32, copy=True)
             infinite = np.isinf(inputs)
@@ -95,8 +101,9 @@ def build_features(panel: ResearchPanel, members: pd.DataFrame, config: dict, ou
             write_parquet_batches(mad_feature_batches(raw_path, names), path)
     else:
         write_parquet_batches(labeled_batches(), path)
-    (out / "alpha158.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
+    (out / f"{family}.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
     audit = {
+        "factor_family": family,
         "alpha158_processing": "mad" if use_mad else "raw",
         "members": len(members), "observed_panel_rows": len(bars), "feature_rows": len(keys),
         "valid_vwap_rows": int(bars.vwap_adj.notna().sum()), "feature_count": len(spec),
@@ -112,11 +119,15 @@ def build_features(panel: ResearchPanel, members: pd.DataFrame, config: dict, ou
 
 
 def alpha158_columns(out: Path) -> list[str]:
-    """读取当前实验的 Alpha158 列顺序。"""
-    names = [entry["name"] for entry in json.loads((out / "alpha158.json").read_text(encoding="utf-8"))]
-    if len(names) != 158 or len(set(names)) != 158:
-        raise ValueError("Expected 158 unique Alpha158 columns")
-    return names
+    """读取当前实验的特征列顺序，兼容 Alpha158 与 Alpha101。"""
+    for filename in ("alpha158.json", "alpha101.json"):
+        path = out / filename
+        if path.is_file():
+            names = [entry["name"] for entry in json.loads(path.read_text(encoding="utf-8"))]
+            if not names or len(set(names)) != len(names):
+                raise ValueError("特征列名缺失或重复")
+            return names
+    raise FileNotFoundError(f"未找到特征列定义: {out}")
 
 
 @lru_cache(maxsize=1)

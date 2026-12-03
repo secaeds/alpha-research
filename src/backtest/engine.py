@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -54,8 +55,13 @@ def daily_ledger(report: pd.DataFrame, capital: float) -> pd.DataFrame:
 def run_backtests(
     inputs: dict[str, Path], config: dict, dates: pd.DatetimeIndex, scores: pd.DataFrame, panel: ResearchPanel, out: Path,
     *, strategies: tuple[str, ...],
+    strategy_builder: Callable[[str, pd.Series], object] | None = None,
+    engine_name: str = "qlib.TopkDropoutStrategy",
 ) -> None:
-    """各方法用自己的有效分数选股，共用 Qlib 策略、交易所和模拟执行器。"""
+    """各方法用自己的有效分数选股，共用 Qlib 策略、交易所和模拟执行器。
+
+    strategy_builder 用于替换默认的等权 Top-K 策略；传入时按 (策略名, 信号) 构造。
+    """
     from qlib.backtest import backtest, get_exchange
     from qlib.contrib.strategy.signal_strategy import TopkDropoutStrategy
 
@@ -114,11 +120,14 @@ def run_backtests(
             for offset in range(every):
                 signal_dates = dates[offset:-1:every]
                 signal = available.loc[available_dates.isin(signal_dates)]
-                strategy = TopkDropoutStrategy(
-                    signal=signal, topk=topk, n_drop=n_drop, forbid_all_trade_at_limit=threshold is not None,
-                    # Qlib 0.9.7 的 bottom 路径会把 [-0:] 当全量。random 的零个卖单保留原生零换股语义。
-                    method_sell="bottom" if n_drop else "random",
-                )
+                if strategy_builder is None:
+                    strategy = TopkDropoutStrategy(
+                        signal=signal, topk=topk, n_drop=n_drop, forbid_all_trade_at_limit=threshold is not None,
+                        # Qlib 0.9.7 的 bottom 路径会把 [-0:] 当全量。random 的零个卖单保留原生零换股语义。
+                        method_sell="bottom" if n_drop else "random",
+                    )
+                else:
+                    strategy = strategy_builder(name, signal)
                 portfolio, indicators = backtest(
                     start_time=dates[0], end_time=dates[-1], strategy=strategy, executor=executor,
                     benchmark=index_returns, account=float(capital), exchange_kwargs={"exchange": exchange},
@@ -153,7 +162,7 @@ def run_backtests(
         out / "holdings.parquet", index=False,
     )
     (out / "execution_audit.json").write_text(json.dumps({
-        "engine": "qlib.TopkDropoutStrategy", "calendar_sessions": len(dates), "quoted_tickers": len(tickers),
+        "engine": engine_name, "calendar_sessions": len(dates), "quoted_tickers": len(tickers),
         "common_scored_stock_days": int(common_counts.sum()), "min_daily_candidates": int(common_counts.min()),
         "max_daily_candidates": int(common_counts.max()), "candidate_coverage": candidate_coverage,
         "buy_price": buy_field, "limit_threshold": threshold,

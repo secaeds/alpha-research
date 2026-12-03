@@ -18,6 +18,7 @@ COMMANDS = {
     "pair-tuning": ("ml.tree_experiment", "main", "按验证期组合排名损失联合调优八个 LightGBM/XGBoost 排序器"),
     "tra": ("run_tra", "main", "Alpha158 时序 TRA 与冻结树模型的五组对照"),
     "mlp": ("train_mlp", "main", "MLP 固定或滚动训练"),
+    "buffer-sweep": ("buffer_sweep", "main", "验证集扫描 L2 缓冲与最小持有天数"),
 }
 
 

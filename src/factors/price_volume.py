@@ -219,20 +219,50 @@ def stddev(x, days):
     return rolling(x, days).std(ddof=1).to_numpy()
 
 
-def _rolling_pair(function, x, y, days):
+def _rolling_pair_windows(x: np.ndarray, y: np.ndarray, days) -> tuple[np.ndarray, np.ndarray] | None:
+    """把 [日期 x 股票] 的 x、y 转成 [窗口 x 股票 x 天数] 的滑动视图。"""
     n = int(days)
-    out = np.full_like(x, np.nan)
-    for end in range(n, len(x) + 1):
-        out[end - 1] = function(x[end-n:end], y[end-n:end])
-    return out
+    if n < 2 or len(x) < n:
+        return None
+    return sliding_window_view(x, n, axis=0), sliding_window_view(y, n, axis=0)
 
 
 def correlation(x, y, days):
-    return _rolling_pair(window_correlation, x, y, days)
+    """沿日期计算滚动相关系数；一次处理全部窗口，避免逐窗口 Python 循环。"""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    result = np.full_like(x, np.nan)
+    windows = _rolling_pair_windows(x, y, days)
+    if windows is None:
+        return result
+    wx, wy = windows
+    xm = wx - wx.mean(axis=-1, keepdims=True)
+    ym = wy - wy.mean(axis=-1, keepdims=True)
+    denominator = np.sqrt((xm * xm).sum(axis=-1) * (ym * ym).sum(axis=-1))
+    numerator = (xm * ym).sum(axis=-1)
+    variable = (wx != wx[..., :1]).any(axis=-1) & (wy != wy[..., :1]).any(axis=-1)
+    out = np.full(numerator.shape, np.nan)
+    np.divide(numerator, denominator, out=out, where=variable & (denominator > 1e-24))
+    if int(days) == 2:
+        out = np.sign(out)
+    result[int(days) - 1:] = out
+    return result
 
 
 def covariance(x, y, days):
-    return _rolling_pair(window_covariance, x, y, days)
+    """沿日期计算滚动协方差；一次处理全部窗口。"""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    result = np.full_like(x, np.nan)
+    windows = _rolling_pair_windows(x, y, days)
+    if windows is None:
+        return result
+    wx, wy = windows
+    xm = wx - wx.mean(axis=-1, keepdims=True)
+    ym = wy - wy.mean(axis=-1, keepdims=True)
+    values = (xm * ym).sum(axis=-1) / (int(days) - 1)
+    complete = (np.isfinite(wx) & np.isfinite(wy)).all(axis=-1)
+    constant = (wx == wx[..., :1]).all(axis=-1) | (wy == wy[..., :1]).all(axis=-1)
+    result[int(days) - 1:] = np.where(complete, np.where(constant, 0, values), np.nan)
+    return result
 
 
 def _rolling_reduce(x, days, reduce):

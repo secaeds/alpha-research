@@ -26,8 +26,6 @@ def alpha101_batches(panel, keys):
     caps['trade_date'] = parse_dates(caps.trade_date).to_numpy()
     caps = caps.pivot(index='trade_date', columns='ts_code', values='total_mv').reindex_like(bars[0])
     history = pd.read_parquet(CSI500_INPUTS['industries'])
-    stock_days = pd.MultiIndex.from_product([panel.calendar, panel.tickers], names=['trade_date','ticker']).to_frame(index=False)
-    codes = pd.factorize(align_industry_history(stock_days, history))[0].reshape(bars[0].shape)
     membership = keys.sort_values(['trade_date','ticker']).groupby('trade_date').ticker.apply(tuple)
     for symbols, group in groupby(membership.items(), key=lambda item: item[1]):
         dates = pd.DatetimeIndex([day for day, _ in group])
@@ -39,11 +37,19 @@ def alpha101_batches(panel, keys):
         cols = panel.tickers.get_indexer(symbols)
         if (cols < 0).any():
             raise ValueError("成员不在行情面板中")
+        # 只在本区间的窗口内匹配行业，避免对全期股票日重复处理。
+        interval_days = panel.calendar[begin:rows[-1] + 1]
+        stock_days = pd.MultiIndex.from_product(
+            [interval_days, panel.tickers[cols]], names=['trade_date', 'ticker']
+        ).to_frame(index=False)
+        industry = pd.factorize(align_industry_history(stock_days, history))[0].reshape(
+            len(interval_days), len(cols)
+        )
         inputs = [np.asfortranarray(field.to_numpy()[span, cols]) for field in [*bars, caps]]
         universe = pd.MultiIndex.from_product([dates, symbols], names=['trade_date', 'ticker'])
         output = {}
         with np.errstate(invalid='ignore', divide='ignore', over='ignore'):
-            for name, scores in formula_values(*inputs, codes[span, cols]):
+            for name, scores in formula_values(*inputs, industry):
                 values = scores[rows-begin].ravel()
                 output[name] = np.where(np.isfinite(values), values, np.nan)
         yield pd.DataFrame(output, index=universe).reset_index()

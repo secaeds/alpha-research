@@ -15,11 +15,24 @@ from src.ml.dataset import prepare_features
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def prevent_sleep() -> None:
+    """Windows 上阻止空闲睡眠，避免长任务被系统挂起。"""
+    try:
+        import ctypes
+
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+    except Exception:
+        pass
+
+
 def main() -> None:
+    prevent_sleep()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", nargs="?", default="results/ml_study/alpha158_features_daily",
                         help="特征缓存目录，必须为空或不存在")
     parser.add_argument("--config", type=Path, default=None)
+    parser.add_argument("--family", default="alpha158", choices=["alpha158", "alpha101"])
+    parser.add_argument("--start", default=None, help="只输出该日期之后的特征，历史仍用于预热")
     args = parser.parse_args()
 
     config = load_config(args.config) if args.config else load_config()
@@ -30,7 +43,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise SystemExit(f"目录非空，换一个目录: {out}")
-    prepare_features(config, dates, out, config.get("feature_workers", 6))
+    prepare_features(config, dates, out, config.get("feature_workers", 6), family=args.family, start=args.start)
     print(f"FEATURES_DONE {out}", flush=True)
 
 
