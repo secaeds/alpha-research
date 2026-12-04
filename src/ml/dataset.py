@@ -112,10 +112,10 @@ def build_features(panel: ResearchPanel, members: pd.DataFrame, config: dict, ou
 
 
 def alpha158_columns(out: Path) -> list[str]:
-    """读取当前实验的 Alpha158 列顺序。"""
+    """读取当前实验的特征列顺序，允许去冗余后的子集。"""
     names = [entry["name"] for entry in json.loads((out / "alpha158.json").read_text(encoding="utf-8"))]
-    if len(names) != 158 or len(set(names)) != 158:
-        raise ValueError("Expected 158 unique Alpha158 columns")
+    if not names or len(names) != len(set(names)):
+        raise ValueError("特征列须非空且唯一")
     return names
 
 
